@@ -1,0 +1,563 @@
+/* ==========================================================================
+   TOKENS
+   ========================================================================== */
+:root {
+  --ink: #000000;          /* negro — footer, sección organizador, botones oscuros */
+  --ink-dark: #464545;     /* gris oscuro — hover de los elementos negros */
+  --ink-soft: #A6A7A2;     /* gris medio — texto secundario sobre fondo claro */
+  --paper: #DFDEDC;        /* gris muy claro — fondo dominante */
+  --paper-dim: rgba(0, 0, 0, 0.12); /* negro al 12% — borde/perforación sutil sobre el fondo claro */
+  --stamp-red: #00ACAC;    /* teal — único acento de color, para CTAs, precios e insignias */
+  --stamp-red-dark: #464545; /* hover del teal: se oscurece a gris carbón, no a otro teal */
+  --stage-teal: #00ACAC;   /* mismo teal: es el único color de acento de esta paleta */
+
+  --font-display: 'Righteous', 'Arial Narrow', sans-serif;
+  --font-body: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--paper);
+}
+
+h1, h2, h3, .brand-logo {
+  font-family: var(--font-display);
+  letter-spacing: 0;
+}
+
+a {
+  color: var(--stamp-red-dark);
+}
+
+:focus-visible {
+  outline: 3px solid var(--stamp-red);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   UTILITIES
+   ========================================================================== */
+.bg-paper   { background-color: var(--paper); }
+.bg-ink     { background-color: var(--ink); }
+.bg-red     { background-color: var(--stamp-red); }
+.text-paper { color: var(--paper); }
+.text-paper-muted { color: rgba(255, 255, 255, 0.75); }
+
+.section {
+  padding: 5rem 0;
+}
+
+.section-title {
+  font-size: clamp(2.25rem, 4vw, 3rem);
+  line-height: 1;
+  margin-bottom: 0.75rem;
+}
+
+.section-lead {
+  color: var(--ink-soft);
+  font-size: 1.1rem;
+  max-width: 620px;
+}
+
+.text-paper-muted.section-lead { color: rgba(255, 255, 255, 0.8); }
+
+/* ==========================================================================
+   NAVBAR
+   ========================================================================== */
+.navbar {
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+}
+
+.brand-logo {
+  font-size: 1.6rem;
+  color: var(--ink) !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.brand-logo i { color: var(--stamp-red); }
+
+.navbar-nav .nav-link {
+  color: var(--ink);
+  font-weight: 500;
+  padding-left: 0.9rem;
+  padding-right: 0.9rem;
+}
+
+.navbar-nav .nav-link:hover { color: var(--stamp-red-dark); }
+
+/* ==========================================================================
+   BUTTONS (formas rectas con esquina mínima: referencia a un talón de boleto)
+   ========================================================================== */
+.btn {
+  border-radius: 4px;
+  font-weight: 600;
+  padding: 0.6rem 1.4rem;
+}
+
+.btn-stamp {
+  background-color: var(--stamp-red);
+  border-color: var(--stamp-red);
+  color: #fff;
+}
+.btn-stamp:hover, .btn-stamp:focus {
+  background-color: var(--stamp-red-dark);
+  border-color: var(--stamp-red-dark);
+  color: #fff;
+}
+
+.btn-outline-stamp {
+  background-color: transparent;
+  border: 2px solid var(--stamp-red);
+  color: var(--stamp-red-dark);
+}
+.btn-outline-stamp:hover {
+  background-color: var(--stamp-red);
+  color: #fff;
+}
+
+.btn-stage {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: #fff;
+}
+.btn-stage:hover, .btn-stage:focus {
+  background-color: var(--ink-dark);
+  border-color: var(--ink-dark);
+  color: #fff;
+}
+
+/* ==========================================================================
+   HERO / CAROUSEL
+   ========================================================================== */
+.hero { position: relative; }
+
+.carousel-item img {
+  height: 88vh;
+  min-height: 480px;
+  object-fit: cover;
+  filter: saturate(1.05);
+}
+
+.carousel-overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.35) 0%, rgba(0,172,172,0.5) 100%);
+}
+
+.carousel-caption {
+  left: 5%;
+  right: 5%;
+  bottom: 12%;
+  text-align: left;
+  max-width: 640px;
+  margin: 0 auto 0 8%;
+}
+
+.hero-eyebrow {
+  color: var(--stage-teal);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.5rem;
+}
+
+.carousel-caption h1 {
+  font-size: clamp(2.75rem, 6vw, 4.5rem);
+  line-height: 0.95;
+  margin-bottom: 1rem;
+}
+
+.hero-sub {
+  font-family: var(--font-body);
+  font-size: 1.05rem;
+  margin-bottom: 1.5rem;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.carousel-indicators [data-bs-target] {
+  background-color: var(--paper);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  opacity: 0.5;
+}
+.carousel-indicators .active { opacity: 1; background-color: var(--stamp-red); }
+
+/* ==========================================================================
+   TEAR DIVIDER — costura rasgada entre secciones
+   ========================================================================== */
+.tear-divider {
+  height: 26px;
+  width: 100%;
+  clip-path: polygon(
+    0% 100%, 3% 20%, 6% 100%, 9% 15%, 12% 100%, 15% 25%, 18% 100%,
+    21% 10%, 24% 100%, 27% 30%, 30% 100%, 33% 15%, 36% 100%, 39% 20%,
+    42% 100%, 45% 10%, 48% 100%, 51% 25%, 54% 100%, 57% 15%, 60% 100%,
+    63% 20%, 66% 100%, 69% 10%, 72% 100%, 75% 30%, 78% 100%, 81% 15%,
+    84% 100%, 87% 20%, 90% 100%, 93% 10%, 96% 100%, 100% 25%, 100% 100%, 0% 100%
+  );
+  position: relative;
+  margin-top: -1px;
+}
+.tear-divider--to-paper { background-color: var(--paper); }
+.tear-divider--to-ink   { background-color: var(--ink); }
+.tear-divider--to-red   { background-color: var(--stamp-red); }
+
+/* ==========================================================================
+   BUSCADOR
+   ========================================================================== */
+.search-bar .input-group-text {
+  background-color: #fff;
+  border-right: none;
+  color: var(--ink-soft);
+}
+.search-bar .form-control,
+.search-bar .form-select {
+  border-left: none;
+}
+.search-bar .input-group-text,
+.search-bar .form-control,
+.search-bar .form-select {
+  border-color: var(--paper-dim);
+}
+.search-bar .form-control:focus,
+.search-bar .form-select:focus {
+  box-shadow: none;
+  border-color: var(--stamp-red);
+}
+
+/* ==========================================================================
+   EVENT CARDS — talón de boleto perforado
+   ========================================================================== */
+.ticket-card {
+  background-color: #fff;
+  border: 1px solid var(--paper-dim);
+  border-radius: 6px;
+  overflow: hidden;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.ticket-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(20, 20, 31, 0.12);
+}
+
+.ticket-card__img-wrap {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+}
+.ticket-card__img-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ticket-card__badge {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  background-color: var(--stamp-red);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.65rem;
+  border-radius: 3px;
+}
+
+.ticket-card__perforation {
+  position: relative;
+  border-top: 2px dashed var(--paper-dim);
+  margin: 0 1.25rem;
+}
+.ticket-card__perforation::before,
+.ticket-card__perforation::after {
+  content: "";
+  position: absolute;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  background-color: var(--paper);
+  border-radius: 50%;
+}
+.ticket-card__perforation::before { left: -30px; }
+.ticket-card__perforation::after { right: -30px; }
+
+.ticket-card__body {
+  padding: 1.1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+.ticket-card__cat {
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
+}
+.ticket-card__title {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 0.5rem;
+  color: var(--ink);
+}
+.ticket-card__meta {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.2rem;
+}
+.ticket-card__meta i { width: 1.1rem; color: var(--stamp-red); }
+
+.ticket-card__footer {
+  margin-top: auto;
+  padding-top: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ticket-card__price {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--stamp-red-dark);
+}
+.ticket-card__price small {
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.empty-state { color: var(--ink-soft); }
+
+/* ==========================================================================
+   ORGANIZADOR
+   ========================================================================== */
+.value-list {
+  list-style: none;
+  padding: 0;
+  margin: 2rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+.value-list li {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+.value-icon {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+}
+.value-list h3 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.05rem;
+  margin-bottom: 0.25rem;
+  color: var(--paper);
+}
+.value-list p {
+  color: rgba(255, 255, 255, 0.88);
+  margin-bottom: 0;
+  font-size: 0.95rem;
+}
+
+.organizer-cta-card {
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 8px;
+  padding: 3rem 2rem;
+}
+.organizer-cta-icon {
+  font-size: 2.75rem;
+  color: var(--paper);
+  margin-bottom: 1rem;
+  display: block;
+}
+.organizer-cta-card h3 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  color: var(--paper);
+}
+
+/* ==========================================================================
+   CÓMO FUNCIONA
+   ========================================================================== */
+.step-card {
+  background-color: #fff;
+  border: 1px solid var(--paper-dim);
+  border-radius: 6px;
+  padding: 2rem 1.75rem;
+  height: 100%;
+}
+.step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background-color: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  margin-bottom: 1rem;
+}
+.step-card h3 {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.step-card p {
+  color: var(--ink-soft);
+  margin-bottom: 0;
+}
+
+/* ==========================================================================
+   MODAL
+   ========================================================================== */
+.modal-content {
+  border-radius: 8px;
+  border: none;
+}
+.modal-header {
+  border-bottom: 1px solid var(--paper-dim);
+}
+.modal-footer {
+  border-top: 1px solid var(--paper-dim);
+}
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 0.2rem rgba(0, 172, 172, 0.18);
+}
+
+/* ==========================================================================
+   FOOTER
+   ========================================================================== */
+.footer-heading {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--paper);
+  margin-bottom: 1rem;
+}
+.footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.footer-links a {
+  color: rgba(255, 255, 255, 0.78);
+  text-decoration: none;
+  font-size: 0.92rem;
+}
+.footer-links a:hover { color: var(--stage-teal); }
+.footer-links li { color: rgba(255, 255, 255, 0.78); font-size: 0.92rem; }
+
+.footer-map {
+  margin-top: 1rem;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.footer-map__canvas {
+  width: 100%;
+  height: 200px;
+  background-color: var(--paper-dim);
+}
+/* Leaflet inserta sus propios controles; nos aseguramos de que no floten sobre el navbar */
+.footer-map__canvas .leaflet-pane,
+.footer-map__canvas .leaflet-control { z-index: 1; }
+
+.map-pin-icon {
+  color: var(--stamp-red);
+  font-size: 1.9rem;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+.footer-map__actions {
+  display: flex;
+}
+.footer-map__link {
+  flex: 1;
+  display: block;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--paper);
+  text-align: center;
+  font-size: 0.82rem;
+  padding: 0.5rem;
+  text-decoration: none;
+}
+.footer-map__link:hover {
+  background-color: rgba(255, 255, 255, 0.16);
+  color: var(--paper);
+}
+.footer-map__link--directions {
+  background-color: var(--stamp-red);
+  font-weight: 600;
+}
+.footer-map__link--directions:hover {
+  background-color: var(--stamp-red-dark);
+  color: #fff;
+}
+
+.social-icons a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--paper);
+  margin-right: 0.5rem;
+  text-decoration: none;
+}
+.social-icons a:hover {
+  background-color: var(--stamp-red);
+  border-color: var(--stamp-red);
+}
+
+.footer-divider {
+  border-color: rgba(255, 255, 255, 0.15);
+  margin: 2rem 0 1.5rem;
+}
+
+/* ==========================================================================
+   RESPONSIVE
+   ========================================================================== */
+@media (max-width: 991.98px) {
+  .carousel-caption { margin-left: 0; }
+  .section { padding: 3.5rem 0; }
+}
