@@ -7,13 +7,20 @@
     "start": "node index.js",
     "dev": "node --watch index.js"
   },
-  "keywords": ["express", "mongodb", "mongoose", "tickets", "eventos"],
+  "keywords": [
+    "express",
+    "mongodb",
+    "mongoose",
+    "tickets",
+    "eventos"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.0",
     "mongoose": "^8.5.0"
   }
 }

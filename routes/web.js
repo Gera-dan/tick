@@ -1,34 +1,18 @@
 const express = require('express');
 const router = express.Router();
+const rateLimit = require('express-rate-limit');
 const Event = require('../models/Event');
 const User = require('../models/User');
 
-const REGISTER_WINDOW_MS = 15 * 60 * 1000;
-const REGISTER_MAX_ATTEMPTS = 8;
-const registerAttemptStore = new Map();
-
-function registrationRateLimit(req, res, next) {
-  const now = Date.now();
-  const clientKey = req.ip || req.headers['x-forwarded-for'] || 'unknown';
-  const attemptData = registerAttemptStore.get(clientKey);
-
-  if (!attemptData || now > attemptData.resetAt) {
-    registerAttemptStore.set(clientKey, { count: 1, resetAt: now + REGISTER_WINDOW_MS });
-    return next();
-  }
-
-  if (attemptData.count >= REGISTER_MAX_ATTEMPTS) {
-    const retryAfterSeconds = Math.ceil((attemptData.resetAt - now) / 1000);
-    res.set('Retry-After', String(Math.max(retryAfterSeconds, 1)));
-    return res.status(429).json({
-      message: 'Demasiados intentos de registro. Inténtalo nuevamente en unos minutos.',
-    });
-  }
-
-  attemptData.count += 1;
-  registerAttemptStore.set(clientKey, attemptData);
-  return next();
-}
+const registrationRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Demasiados intentos de registro. Inténtalo nuevamente en unos minutos.',
+  },
+});
 
 // @route   GET /api/events
 // @desc    Obtener todos los eventos
