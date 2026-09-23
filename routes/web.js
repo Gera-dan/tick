@@ -14,6 +14,16 @@ const registrationRateLimit = rateLimit({
   },
 });
 
+const loginRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Demasiados intentos de inicio de sesión. Inténtalo nuevamente en unos minutos.',
+  },
+});
+
 // @route   GET /api/events
 // @desc    Obtener todos los eventos
 router.get('/api/events', async (req, res) => {
@@ -126,6 +136,54 @@ router.post('/api/users/register', registrationRateLimit, async (req, res) => {
 
     return res.status(500).json({
       message: 'No se pudo completar el registro. Inténtalo de nuevo más tarde.',
+    });
+  }
+});
+
+// @route   POST /api/users/login
+// @desc    Autenticar usuario con correo y contraseña
+router.post('/api/users/login', loginRateLimit, async (req, res) => {
+  try {
+    const { correo, password } = req.body || {};
+
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    const normalizedPassword = typeof password === 'string' ? password : '';
+
+    if (!normalizedCorreo || !normalizedPassword) {
+      return res.status(400).json({
+        message: 'El correo y la contraseña son obligatorios.',
+      });
+    }
+
+    // Traer el campo password que tiene select:false
+    const user = await User.findOne({ correo: normalizedCorreo }).select('+password');
+
+    if (!user) {
+      return res.status(401).json({ message: 'Correo o contraseña incorrectos.' });
+    }
+
+    const isValid = await User.verifyPassword(normalizedPassword, user.password);
+
+    if (!isValid) {
+      return res.status(401).json({ message: 'Correo o contraseña incorrectos.' });
+    }
+
+    // Token simple stateless para el sprint (no requiere dependencias extras)
+    const crypto = require('crypto');
+    const token = crypto.randomBytes(32).toString('hex');
+
+    return res.status(200).json({
+      message: 'Inicio de sesión exitoso.',
+      token,
+      user: {
+        _id: user._id,
+        nombre: user.nombre,
+        correo: user.correo,
+      },
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'No se pudo iniciar sesión. Inténtalo de nuevo más tarde.',
     });
   }
 });
