@@ -1,115 +1,64 @@
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const Event = require('../models/Event');
+const User = require('../models/User');
 
-// @route   GET /api/events
-// @desc    Obtener todos los eventos
+const SESSION_SECRET = process.env.SESSION_SECRET || 'development-only-change-this-secret';
+const SESSION_MAX_AGE = 8 * 60 * 60 * 1000;
+
+function createSession(userId) {
+  const expires = Date.now() + SESSION_MAX_AGE;
+  const payload = `${userId}.${expires}`;
+  const signature = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  return `${payload}.${signature}`;
+}
+
+function readSession(req) {
+  const raw = req.headers.cookie?.split(';').map((item) => item.trim()).find((item) => item.startsWith('tick_session='))?.split('=')[1];
+  if (!raw) return null;
+  const [userId, expires, signature] = raw.split('.');
+  const payload = `${userId}.${expires}`;
+  const expected = crypto.createHmac('sha256', SESSION_SECRET).update(payload).digest('base64url');
+  if (!userId || !expires || !signature || Number(expires) < Date.now() || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return null;
+  return userId;
+}
+
 router.get('/api/events', async (req, res) => {
-  try {
-    const events = await Event.find().sort({ fechaHora: 1 });
-    res.status(200).json(events);
-  } catch (error) {
-    res.status(500).json({
-      message: 'Error al obtener los eventos',
-      error: error.message,
-    });
-  }
+  try { return res.status(200).json(await Event.find().sort({ fechaHora: 1 })); }
+  catch (error) { return res.status(500).json({ message: 'Error al obtener los eventos', error: error.message }); }
 });
 
-// @route   POST /api/events
-// @desc    Crear un nuevo evento (lo usa el formulario "Publicar mi evento")
 router.post('/api/events', async (req, res) => {
-  try {
-    const nuevoEvento = await Event.create(req.body);
-    res.status(201).json(nuevoEvento);
-  } catch (error) {
-    res.status(400).json({
-      message: 'Error al crear el evento',
-      error: error.message,
-    });
-  }
+  try { return res.status(201).json(await Event.create(req.body)); }
+  catch (error) { return res.status(400).json({ message: 'Error al crear el evento', error: error.message }); }
 });
 
-// @route   GET /seed
-// @desc    Insertar datos de prueba si la colección está vacía
-//          (útil para inicializar la base de datos tras el despliegue en Railway)
-router.get('/seed', async (req, res) => {
+router.post('/api/auth/login', async (req, res) => {
+  const correo = typeof req.body?.correo === 'string' ? req.body.correo.trim().toLowerCase() : '';
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  if (!correo || !password) return res.status(400).json({ message: 'Correo y contraseña son obligatorios.' });
   try {
-    const count = await Event.countDocuments();
+    const user = await User.findOne({ correo }).select('+password');
+    if (!user || !(await User.verifyPassword(password, user.password))) return res.status(401).json({ message: 'Usuario o contraseña no válidos.' });
+    res.cookie('tick_session', createSession(user._id.toString()), { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: SESSION_MAX_AGE, path: '/' });
+    return res.status(200).json({ message: 'Autenticación correcta.', user: { id: user._id, nombre: user.nombre, correo: user.correo } });
+  } catch (error) { return res.status(500).json({ message: 'No fue posible iniciar sesión.' }); }
+});
 
-    if (count > 0) {
-      return res.status(200).json({
-        message: 'La base de datos ya contiene eventos. No se insertaron datos de prueba.',
-        totalEventos: count,
-      });
-    }
+router.get('/api/auth/me', async (req, res) => {
+  try {
+    const userId = readSession(req);
+    if (!userId) return res.status(401).json({ message: 'Sesión no válida o expirada.' });
+    const user = await User.findById(userId).select('nombre correo');
+    if (!user) return res.status(401).json({ message: 'Sesión no válida o expirada.' });
+    return res.json({ user });
+  } catch (error) { return res.status(401).json({ message: 'Sesión no válida o expirada.' }); }
+});
 
-    const eventosDePrueba = [
-      {
-        nombre: 'Concierto de Rock en Vivo',
-        categoria: 'Música',
-        fechaHora: new Date('2026-11-15T20:00:00'),
-        ubicacion: 'Foro Sol, Ciudad de México',
-        descripcion: 'Una noche épica de rock con las mejores bandas nacionales e internacionales.',
-        precioBoleto: 850,
-        cantidadBoletos: 5000,
-        imagen: 'https://placehold.co/600x400?text=Rock+Concert',
-      },
-      {
-        nombre: 'Festival de Comedia Stand-Up',
-        categoria: 'Comedia',
-        fechaHora: new Date('2026-10-02T19:30:00'),
-        ubicacion: 'Teatro Metropólitan, Ciudad de México',
-        descripcion: 'Los mejores comediantes del momento en una sola noche llena de risas.',
-        precioBoleto: 450,
-        cantidadBoletos: 1200,
-        imagen: 'https://placehold.co/600x400?text=Stand+Up',
-      },
-      {
-        nombre: 'Final de Liga - Fútbol',
-        categoria: 'Deportes',
-        fechaHora: new Date('2026-12-05T17:00:00'),
-        ubicacion: 'Estadio Azteca, Ciudad de México',
-        descripcion: 'El partido decisivo del campeonato. ¡No te lo pierdas!',
-        precioBoleto: 1200,
-        cantidadBoletos: 8000,
-        imagen: 'https://placehold.co/600x400?text=Futbol',
-      },
-      {
-        nombre: 'Obra de Teatro: Hamlet',
-        categoria: 'Teatro',
-        fechaHora: new Date('2026-09-20T18:00:00'),
-        ubicacion: 'Teatro de la Ciudad, Guadalajara',
-        descripcion: 'Una reinterpretación moderna del clásico de Shakespeare.',
-        precioBoleto: 380,
-        cantidadBoletos: 600,
-        imagen: 'https://placehold.co/600x400?text=Teatro',
-      },
-      {
-        nombre: 'Expo Gastronómica Internacional',
-        categoria: 'Gastronomía',
-        fechaHora: new Date('2026-10-18T11:00:00'),
-        ubicacion: 'Centro Citibanamex, Ciudad de México',
-        descripcion: 'Degusta platillos de chefs reconocidos a nivel mundial.',
-        precioBoleto: 300,
-        cantidadBoletos: 3000,
-        imagen: 'https://placehold.co/600x400?text=Gastronomia',
-      },
-    ];
-
-    const eventosInsertados = await Event.insertMany(eventosDePrueba);
-
-    res.status(201).json({
-      message: '✅ Datos de prueba insertados correctamente.',
-      totalEventos: eventosInsertados.length,
-      eventos: eventosInsertados,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: 'Error al insertar los datos de prueba',
-      error: error.message,
-    });
-  }
+router.post('/api/auth/logout', (req, res) => {
+  res.clearCookie('tick_session', { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/' });
+  return res.json({ message: 'Sesión cerrada.' });
 });
 
 module.exports = router;
