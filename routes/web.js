@@ -3,6 +3,33 @@ const router = express.Router();
 const Event = require('../models/Event');
 const User = require('../models/User');
 
+const REGISTER_WINDOW_MS = 15 * 60 * 1000;
+const REGISTER_MAX_ATTEMPTS = 8;
+const registerAttemptStore = new Map();
+
+function registrationRateLimit(req, res, next) {
+  const now = Date.now();
+  const clientKey = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+  const attemptData = registerAttemptStore.get(clientKey);
+
+  if (!attemptData || now > attemptData.resetAt) {
+    registerAttemptStore.set(clientKey, { count: 1, resetAt: now + REGISTER_WINDOW_MS });
+    return next();
+  }
+
+  if (attemptData.count >= REGISTER_MAX_ATTEMPTS) {
+    const retryAfterSeconds = Math.ceil((attemptData.resetAt - now) / 1000);
+    res.set('Retry-After', String(Math.max(retryAfterSeconds, 1)));
+    return res.status(429).json({
+      message: 'Demasiados intentos de registro. Inténtalo nuevamente en unos minutos.',
+    });
+  }
+
+  attemptData.count += 1;
+  registerAttemptStore.set(clientKey, attemptData);
+  return next();
+}
+
 // @route   GET /api/events
 // @desc    Obtener todos los eventos
 router.get('/api/events', async (req, res) => {
@@ -28,93 +55,93 @@ router.post('/api/events', async (req, res) => {
       message: 'Error al crear el evento',
       error: error.message,
     });
+  }
+});
 
-    // @route   POST /api/users/register
-    // @desc    Registrar un nuevo usuario
-    router.post('/api/users/register', async (req, res) => {
-      try {
-        const {
-          nombre,
-          correo,
-          password,
-          passwordConfirm,
-          confirmPassword,
-          confirmarPassword,
-        } = req.body || {};
+// @route   POST /api/users/register
+// @desc    Registrar un nuevo usuario
+router.post('/api/users/register', registrationRateLimit, async (req, res) => {
+  try {
+    const {
+      nombre,
+      correo,
+      password,
+      passwordConfirm,
+      confirmPassword,
+      confirmarPassword,
+    } = req.body || {};
 
-        const normalizedNombre = typeof nombre === 'string' ? nombre.trim() : '';
-        const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
-        const normalizedPassword = typeof password === 'string' ? password : '';
-        const receivedConfirmation =
-          typeof passwordConfirm === 'string'
-            ? passwordConfirm
-            : typeof confirmPassword === 'string'
-              ? confirmPassword
-              : typeof confirmarPassword === 'string'
-                ? confirmarPassword
-                : null;
+    const normalizedNombre = typeof nombre === 'string' ? nombre.trim() : '';
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    const normalizedPassword = typeof password === 'string' ? password : '';
+    const receivedConfirmation =
+      typeof passwordConfirm === 'string'
+        ? passwordConfirm
+        : typeof confirmPassword === 'string'
+          ? confirmPassword
+          : typeof confirmarPassword === 'string'
+            ? confirmarPassword
+            : null;
 
-        if (!normalizedNombre || !normalizedCorreo || !normalizedPassword) {
-          return res.status(400).json({
-            message: 'Nombre, correo y contraseña son obligatorios.',
-          });
-        }
+    if (!normalizedNombre || !normalizedCorreo || !normalizedPassword) {
+      return res.status(400).json({
+        message: 'Nombre, correo y contraseña son obligatorios.',
+      });
+    }
 
-        if (normalizedPassword.length < 8) {
-          return res.status(400).json({
-            message: 'La contraseña debe tener al menos 8 caracteres.',
-          });
-        }
+    if (normalizedPassword.length < 8) {
+      return res.status(400).json({
+        message: 'La contraseña debe tener al menos 8 caracteres.',
+      });
+    }
 
-        if (receivedConfirmation !== null && normalizedPassword !== receivedConfirmation) {
-          return res.status(400).json({
-            message: 'La confirmación de contraseña no coincide.',
-          });
-        }
+    if (receivedConfirmation !== null && normalizedPassword !== receivedConfirmation) {
+      return res.status(400).json({
+        message: 'La confirmación de contraseña no coincide.',
+      });
+    }
 
-        const existingUser = await User.findOne({ correo: normalizedCorreo }).select('_id');
-        if (existingUser) {
-          return res.status(409).json({
-            message: 'El correo ya está registrado.',
-          });
-        }
+    const existingUser = await User.findOne({ correo: normalizedCorreo }).select('_id');
+    if (existingUser) {
+      return res.status(409).json({
+        message: 'El correo ya está registrado.',
+      });
+    }
 
-        const createdUser = await User.create({
-          nombre: normalizedNombre,
-          correo: normalizedCorreo,
-          password: normalizedPassword,
-        });
+    const createdUser = await User.create({
+      nombre: normalizedNombre,
+      correo: normalizedCorreo,
+      password: normalizedPassword,
+    });
 
-        return res.status(201).json({
-          message: 'Usuario registrado correctamente.',
-          user: {
-            _id: createdUser._id,
-            nombre: createdUser.nombre,
-            correo: createdUser.correo,
-            createdAt: createdUser.createdAt,
-          },
-        });
-      } catch (error) {
-        if (error && error.code === 11000) {
-          return res.status(409).json({
-            message: 'El correo ya está registrado.',
-          });
-        }
+    return res.status(201).json({
+      message: 'Usuario registrado correctamente.',
+      user: {
+        _id: createdUser._id,
+        nombre: createdUser.nombre,
+        correo: createdUser.correo,
+        createdAt: createdUser.createdAt,
+      },
+    });
+  } catch (error) {
+    if (error && error.code === 11000) {
+      return res.status(409).json({
+        message: 'El correo ya está registrado.',
+      });
+    }
 
-        if (error && error.name === 'ValidationError') {
-          const validationMessages = Object.values(error.errors || {})
-            .map((err) => err.message)
-            .filter(Boolean);
+    if (error && error.name === 'ValidationError') {
+      const validationMessages = Object.values(error.errors || {})
+        .map((err) => err.message)
+        .filter(Boolean);
 
-          return res.status(400).json({
-            message: validationMessages[0] || 'Datos de registro inválidos.',
-          });
-        }
+      return res.status(400).json({
+        message: validationMessages[0] || 'Datos de registro inválidos.',
+      });
+    }
 
-        return res.status(500).json({
-          message: 'No se pudo completar el registro. Inténtalo de nuevo más tarde.',
-        });
-      }
+    return res.status(500).json({
+      message: 'No se pudo completar el registro. Inténtalo de nuevo más tarde.',
     });
   }
 });
