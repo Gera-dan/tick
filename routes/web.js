@@ -2,7 +2,6 @@ const express = require('express');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
-const rateLimit = require('express-rate-limit');
 const Event = require('../models/Event');
 const User = require('../models/User');
 
@@ -160,8 +159,7 @@ router.post('/api/users/login', loginRateLimit, async (req, res) => {
       return res.status(401).json({ message: 'Correo o contraseña incorrectos.' });
     }
 
-    // Token simple stateless para el sprint (no requiere dependencias extras)
-    const crypto = require('crypto');
+    // Token simple stateless para el sprint
     const token = crypto.randomBytes(32).toString('hex');
 
     return res.status(200).json({
