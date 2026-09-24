@@ -4,6 +4,10 @@ const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const Event = require('../models/Event');
 const User = require('../models/User');
+const { enviarCodigoVerificacion } = require('../config/mailer');
+
+// Cuánto dura vivo el código antes de caducar
+const CODIGO_VIGENCIA_MS = 15 * 60 * 1000; // 15 minutos
 
 const registrationRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -22,6 +26,18 @@ const loginRateLimit = rateLimit({
   legacyHeaders: false,
   message: {
     message: 'Demasiados intentos de inicio de sesión. Inténtalo nuevamente en unos minutos.',
+  },
+});
+
+// Protege /verificar y /reenviar-codigo (evita adivinar el código a fuerza bruta
+// y el spam de correos)
+const verificationRateLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    message: 'Demasiados intentos de verificación. Inténtalo nuevamente en unos minutos.',
   },
 });
 
@@ -44,7 +60,7 @@ router.post('/api/events', async (req, res) => {
 });
 
 // @route   POST /api/users/register
-// @desc    Registrar un nuevo usuario
+// @desc    Registrar un nuevo usuario y mandar el código de verificación por correo
 router.post('/api/users/register', registrationRateLimit, async (req, res) => {
   try {
     const {
@@ -93,20 +109,37 @@ router.post('/api/users/register', registrationRateLimit, async (req, res) => {
       });
     }
 
-    const createdUser = await User.create({
+    // El password se cifra solo (hook pre-save en el modelo)
+    const nuevoUsuario = new User({
       nombre: normalizedNombre,
       correo: normalizedCorreo,
       password: normalizedPassword,
     });
 
+    // 'codigo' es el número real (va por correo),
+    // 'codigoCifrado' es lo único que se guarda en la base de datos.
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    nuevoUsuario.codigoVerificacion = codigoCifrado;
+    nuevoUsuario.codigoExpira = new Date(Date.now() + CODIGO_VIGENCIA_MS);
+
+    await nuevoUsuario.save();
+
+    // Si el correo falla, la cuenta ya existe: la persona puede pedir el reenvío.
+    try {
+      await enviarCodigoVerificacion(nuevoUsuario.correo, nuevoUsuario.nombre, codigo);
+    } catch (mailError) {
+      console.error('Error al enviar el código de verificación:', mailError);
+      return res.status(201).json({
+        message: 'Cuenta creada, pero no pudimos enviar el correo. Solicita un nuevo código.',
+        correo: nuevoUsuario.correo,
+        requiereVerificacion: true,
+      });
+    }
+
     return res.status(201).json({
-      message: 'Usuario registrado correctamente.',
-      user: {
-        _id: createdUser._id,
-        nombre: createdUser.nombre,
-        correo: createdUser.correo,
-        createdAt: createdUser.createdAt,
-      },
+      message: 'Cuenta creada. Revisa tu correo, te mandamos un código de verificación.',
+      correo: nuevoUsuario.correo,
+      requiereVerificacion: true,
     });
   } catch (error) {
     if (error && error.code === 11000) {
@@ -125,14 +158,91 @@ router.post('/api/users/register', registrationRateLimit, async (req, res) => {
       });
     }
 
+    console.error('Error en /api/users/register:', error);
     return res.status(500).json({
       message: 'No se pudo completar el registro. Inténtalo de nuevo más tarde.',
     });
   }
 });
 
+// @route   POST /api/users/verificar
+// @desc    Confirmar el código de verificación que la persona escribió
+router.post('/api/users/verificar', verificationRateLimit, async (req, res) => {
+  try {
+    const { correo, codigo } = req.body || {};
+
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    const normalizedCodigo = typeof codigo === 'string' || typeof codigo === 'number'
+      ? String(codigo).trim()
+      : '';
+
+    if (!normalizedCorreo || !normalizedCodigo) {
+      return res.status(400).json({ message: 'Correo y código son obligatorios.' });
+    }
+
+    const usuario = await User.findOne({ correo: normalizedCorreo })
+      .select('+codigoVerificacion +codigoExpira');
+
+    if (!usuario) {
+      return res.status(404).json({ message: 'No encontramos una cuenta con ese correo.' });
+    }
+
+    if (usuario.verificado) {
+      return res.status(200).json({ message: 'Esta cuenta ya estaba verificada.' });
+    }
+
+    const esValido = await usuario.verificarCodigo(normalizedCodigo);
+    if (!esValido) {
+      return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+    }
+
+    usuario.verificado = true;
+    usuario.codigoVerificacion = undefined;
+    usuario.codigoExpira = undefined;
+    await usuario.save();
+
+    return res.status(200).json({ message: '¡Cuenta verificada correctamente! Ya puedes iniciar sesión.' });
+  } catch (error) {
+    console.error('Error en /api/users/verificar:', error);
+    return res.status(500).json({ message: 'Error al verificar el código.' });
+  }
+});
+
+// @route   POST /api/users/reenviar-codigo
+// @desc    Reenviar el código (por si caducó o no llegó el correo)
+router.post('/api/users/reenviar-codigo', verificationRateLimit, async (req, res) => {
+  try {
+    const { correo } = req.body || {};
+
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    if (!normalizedCorreo) {
+      return res.status(400).json({ message: 'El correo es obligatorio.' });
+    }
+
+    const usuario = await User.findOne({ correo: normalizedCorreo });
+    if (!usuario) {
+      return res.status(404).json({ message: 'No encontramos una cuenta con ese correo.' });
+    }
+    if (usuario.verificado) {
+      return res.status(200).json({ message: 'Esta cuenta ya estaba verificada.' });
+    }
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    usuario.codigoVerificacion = codigoCifrado;
+    usuario.codigoExpira = new Date(Date.now() + CODIGO_VIGENCIA_MS);
+    await usuario.save();
+
+    await enviarCodigoVerificacion(usuario.correo, usuario.nombre, codigo);
+
+    return res.status(200).json({ message: 'Te mandamos un nuevo código.' });
+  } catch (error) {
+    console.error('Error en /api/users/reenviar-codigo:', error);
+    return res.status(500).json({ message: 'Error al reenviar el código.' });
+  }
+});
+
 // @route   POST /api/users/login
-// @desc    Autenticar usuario con correo y contraseña
+// @desc    Autenticar usuario con correo y contraseña (solo si ya verificó su correo)
 router.post('/api/users/login', loginRateLimit, async (req, res) => {
   try {
     const { correo, password } = req.body || {};
@@ -157,6 +267,16 @@ router.post('/api/users/login', loginRateLimit, async (req, res) => {
 
     if (!isValid) {
       return res.status(401).json({ message: 'Correo o contraseña incorrectos.' });
+    }
+
+    // Se revisa DESPUÉS de validar la contraseña, para no revelar
+    // qué correos existen a quien no conoce la contraseña.
+    if (!user.verificado) {
+      return res.status(403).json({
+        message: 'Todavía no verificas tu correo. Revisa tu bandeja de entrada.',
+        correo: user.correo,
+        requiereVerificacion: true,
+      });
     }
 
     // Token simple stateless para el sprint
