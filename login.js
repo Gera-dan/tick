@@ -89,6 +89,16 @@
         return;
       }
 
+      // Cuenta creada pero sin verificar: lo mandamos al paso del código
+      if (response.status === 403 && data.requiereVerificacion) {
+        showAlert(data.message || 'Todavía no verificas tu correo.', 'warning');
+        const correoPendiente = data.correo || payload.correo;
+        setTimeout(() => {
+          window.location.href = `registro.html?verificar=${encodeURIComponent(correoPendiente)}`;
+        }, 1500);
+        return;
+      }
+
       if (response.status === 401) {
         showAlert(data.message || 'Correo o contraseña incorrectos.', 'danger');
         return;

@@ -97,6 +97,48 @@
               </button>
             </form>
 
+            <p id="haveCodeWrap" class="text-center mt-3 mb-0">
+              <button type="button" id="haveCodeBtn" class="btn btn-link text-decoration-none p-0">
+                ¿Ya te registraste? Ingresa tu código
+              </button>
+            </p>
+
+            <form id="verifyForm" class="d-none" novalidate>
+              <p class="text-center mb-3">
+                Enviamos un código de 6 dígitos a<br>
+                <strong id="verifyEmailLabel"></strong>
+              </p>
+
+              <div class="mb-3">
+                <label for="codigo" class="form-label">Código de verificación</label>
+                <input
+                  type="text"
+                  class="form-control text-center fs-4"
+                  id="codigo"
+                  name="codigo"
+                  inputmode="numeric"
+                  pattern="[0-9]{6}"
+                  maxlength="6"
+                  autocomplete="one-time-code"
+                  style="letter-spacing: 0.4em;"
+                  required>
+                <div class="invalid-feedback">Ingresa los 6 dígitos del código.</div>
+              </div>
+
+              <button type="submit" id="verifySubmitBtn" class="btn btn-stage w-100">
+                <i class="bi bi-shield-check me-1"></i>Verificar cuenta
+              </button>
+
+              <div class="d-flex justify-content-between mt-3">
+                <button type="button" id="resendBtn" class="btn btn-link text-decoration-none p-0">
+                  Reenviar código
+                </button>
+                <button type="button" id="changeEmailBtn" class="btn btn-link text-decoration-none p-0">
+                  Usar otro correo
+                </button>
+              </div>
+            </form>
+
             <p class="text-center mt-4 mb-0">
               <a href="index.html" class="text-decoration-none">
                 <i class="bi bi-arrow-left-circle me-1"></i>Volver al inicio
