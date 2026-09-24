@@ -2,11 +2,14 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');              // 👈 nuevo
+const path = require('path');
 const connectDB = require('./config/db');
 const webRoutes = require('./routes/web');
 
 const app = express();
+
+// Necesario en Render: el rate limit usa la IP real de cada usuario
+app.set('trust proxy', 1);
 
 // Conexión a la base de datos
 connectDB();
@@ -15,8 +18,7 @@ connectDB();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname)));   // 👈 nuevo: sirve index.html, custom.css, main.js
-
+app.use(express.static(path.join(__dirname))); // sirve index.html, custom.css, main.js
 
 // Ruta de salud / bienvenida
 app.get('/', (req, res) => {
