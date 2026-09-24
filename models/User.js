@@ -29,12 +29,28 @@ const userSchema = new mongoose.Schema(
       minlength: [8, 'La contraseña debe tener al menos 8 caracteres'],
       select: false,
     },
+    // --- Verificación de correo ---
+    verificado: {
+      type: Boolean,
+      default: false,
+    },
+    // Código de 6 dígitos ya cifrado (nunca se guarda el número real)
+    codigoVerificacion: {
+      type: String,
+      select: false,
+    },
+    codigoExpira: {
+      type: Date,
+      select: false,
+    },
   },
   {
     timestamps: true,
     toJSON: {
       transform: (_, ret) => {
         delete ret.password;
+        delete ret.codigoVerificacion;
+        delete ret.codigoExpira;
         delete ret.__v;
         return ret;
       },
@@ -42,6 +58,8 @@ const userSchema = new mongoose.Schema(
     toObject: {
       transform: (_, ret) => {
         delete ret.password;
+        delete ret.codigoVerificacion;
+        delete ret.codigoExpira;
         delete ret.__v;
         return ret;
       },
@@ -67,6 +85,24 @@ userSchema.statics.verifyPassword = async function verifyPassword(plainPassword,
 
   if (derivedBuffer.length !== storedBuffer.length) return false;
   return crypto.timingSafeEqual(derivedBuffer, storedBuffer);
+};
+
+// Genera un código de 6 dígitos.
+// 'codigo' es el número real (se manda por correo).
+// 'codigoCifrado' es lo único que se guarda en la base de datos.
+userSchema.statics.generarCodigoVerificacion = async function generarCodigoVerificacion() {
+  const codigo = String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+  const codigoCifrado = await this.hashPassword(codigo);
+  return { codigo, codigoCifrado };
+};
+
+// Compara el código escrito contra el guardado y revisa que no haya expirado.
+// Requiere haber cargado el usuario con .select('+codigoVerificacion +codigoExpira')
+userSchema.methods.verificarCodigo = async function verificarCodigo(codigoIngresado) {
+  if (!this.codigoVerificacion || !this.codigoExpira) return false;
+  if (this.codigoExpira.getTime() < Date.now()) return false;
+
+  return this.constructor.verifyPassword(String(codigoIngresado).trim(), this.codigoVerificacion);
 };
 
 userSchema.pre('save', async function handlePasswordHash(next) {
