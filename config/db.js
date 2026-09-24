@@ -8,7 +8,7 @@ const connectDB = async () => {
     console.error(`❌ Error al conectar con MongoDB: ${error.message}`);
     // Detenemos el proceso si no hay conexión a la base de datos,
     // ya que la app no puede funcionar sin ella.
-    process.exit(1);
+    // process.exit(1);
   }
 };
 
