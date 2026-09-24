@@ -1,159 +1,388 @@
-/* ==========================================================================
-   MODAL
-   ========================================================================== */
-.modal-content {
-  border-radius: 8px;
-  border: none;
-}
-.modal-header {
-  border-bottom: 1px solid var(--paper-dim);
-}
-.modal-footer {
-  border-top: 1px solid var(--paper-dim);
-}
-.form-control:focus,
-.form-select:focus {
-  border-color: var(--ink);
-  box-shadow: 0 0 0 0.2rem rgba(0, 172, 172, 0.18);
-}
+(() => {
+  'use strict';
 
-/* ==========================================================================
-   FORMULARIO DE CONTACTO
-   ========================================================================== */
-.contact-form {
-  display: grid;
-  gap: 0.85rem;
-}
+  const EVENTS_ENDPOINT = '/api/events';
+  const FALLBACK_IMAGE = 'https://placehold.co/600x400/464545/ffffff?text=Entrada';
 
-.contact-form .form-control,
-.contact-form .form-select {
-  border-radius: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.15);
-}
+  const refs = {
+    searchInput: document.getElementById('searchInput'),
+    categoryFilter: document.getElementById('categoryFilter'),
+    searchBtn: document.getElementById('searchBtn'),
+    eventsStatus: document.getElementById('eventsStatus'),
+    eventsError: document.getElementById('eventsError'),
+    eventsGrid: document.getElementById('eventsGrid'),
+    eventsEmpty: document.getElementById('eventsEmpty'),
+    createEventForm: document.getElementById('formCrearEvento'),
+    formAlert: document.getElementById('formAlert'),
+    submitEventBtn: document.getElementById('btnPublicarEvento'),
+  };
 
-.contact-form .form-control:focus,
-.contact-form .form-select:focus {
-  border-color: var(--stamp-red);
-  box-shadow: 0 0 0 0.2rem rgba(0, 172, 172, 0.16);
-}
+  const state = {
+    events: [],
+  };
 
-.contact-form textarea {
-  resize: vertical;
-  min-height: 120px;
-}
+  function normalizeText(value) {
+    return typeof value === 'string' ? value.trim() : '';
+  }
 
-.contact-alert {
-  min-height: 24px;
-  margin-top: 0.5rem;
-  font-size: 0.95rem;
-}
+  function createPlaceholderImage(eventName) {
+    const label = normalizeText(eventName) || 'Evento';
+    return `https://placehold.co/600x400/00ACAC/ffffff?text=${encodeURIComponent(label)}`;
+  }
 
-.contact-alert.success {
-  color: #0f5132;
-}
+  function getSafeImageUrl(candidate, eventName) {
+    const raw = normalizeText(candidate);
+    if (!raw) return createPlaceholderImage(eventName);
 
-.contact-alert.error {
-  color: #842029;
-}
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      return createPlaceholderImage(eventName);
+    }
 
-/* ==========================================================================
-   FOOTER
-   ========================================================================== */
-.footer-heading {
-  font-family: var(--font-body);
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: var(--paper);
-  margin-bottom: 1rem;
-}
-.footer-links {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-}
-.footer-links a {
-  color: rgba(255, 255, 255, 0.78);
-  text-decoration: none;
-  font-size: 0.92rem;
-}
-.footer-links a:hover { color: var(--stage-teal); }
-.footer-links li { color: rgba(255, 255, 255, 0.78); font-size: 0.92rem; }
+    return createPlaceholderImage(eventName);
+  }
 
-.footer-map {
-  margin-top: 1rem;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-}
-.footer-map__canvas {
-  width: 100%;
-  height: 200px;
-  background-color: var(--paper-dim);
-}
-.footer-map__canvas .leaflet-pane,
-.footer-map__canvas .leaflet-control { z-index: 1; }
+  function formatDate(dateValue) {
+    if (!dateValue) return 'Fecha por confirmar';
+    const date = new Date(dateValue);
+    if (Number.isNaN(date.getTime())) return 'Fecha por confirmar';
 
-.map-pin-icon {
-  color: var(--stamp-red);
-  font-size: 1.9rem;
-  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.35);
-}
+    return date.toLocaleDateString('es-MX', {
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  }
 
-.footer-map__actions {
-  display: flex;
-}
-.footer-map__link {
-  flex: 1;
-  display: block;
-  background-color: rgba(255, 255, 255, 0.08);
-  color: var(--paper);
-  text-align: center;
-  font-size: 0.82rem;
-  padding: 0.5rem;
-  text-decoration: none;
-}
-.footer-map__link:hover {
-  background-color: rgba(255, 255, 255, 0.16);
-  color: var(--paper);
-}
-.footer-map__link--directions {
-  background-color: var(--stamp-red);
-  font-weight: 600;
-}
-.footer-map__link--directions:hover {
-  background-color: var(--stamp-red-dark);
-  color: #fff;
-}
+  function formatPrice(price) {
+    const amount = Number(price);
+    if (!Number.isFinite(amount)) return '—';
+    if (amount === 0) return 'Gratis';
 
-.social-icons a {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  color: var(--paper);
-  margin-right: 0.5rem;
-  text-decoration: none;
-}
-.social-icons a:hover {
-  background-color: var(--stamp-red);
-  border-color: var(--stamp-red);
-}
+    return new Intl.NumberFormat('es-MX', {
+      style: 'currency',
+      currency: 'MXN',
+      minimumFractionDigits: 0,
+    }).format(amount);
+  }
 
-.footer-divider {
-  border-color: rgba(255, 255, 255, 0.15);
-  margin: 2rem 0 1.5rem;
-}
+  function formatTickets(value) {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) return 'Boletos por confirmar';
+    return `${amount.toLocaleString('es-MX')} boletos`;
+  }
 
-/* ==========================================================================
-   RESPONSIVE
-   ========================================================================== */
-@media (max-width: 991.98px) {
-  .carousel-caption { margin-left: 0; }
-  .section { padding: 3.5rem 0; }
-}
+  function setVisible(element, visible) {
+    if (!element) return;
+    element.classList.toggle('d-none', !visible);
+  }
+
+  function clearNode(node) {
+    if (!node) return;
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
+  function setError(message) {
+    if (!refs.eventsError) return;
+    refs.eventsError.textContent = message;
+    setVisible(refs.eventsError, Boolean(message));
+  }
+
+  function createMetaLine(iconClass, text) {
+    const p = document.createElement('p');
+    p.className = 'ticket-card__meta';
+
+    const icon = document.createElement('i');
+    icon.className = iconClass;
+
+    const content = document.createTextNode(` ${text}`);
+    p.append(icon, content);
+    return p;
+  }
+
+  function createEventCard(eventData) {
+    const eventName = normalizeText(eventData?.nombre) || 'Sin nombre';
+    const eventCategory = normalizeText(eventData?.categoria) || 'Evento';
+    const eventLocation = normalizeText(eventData?.ubicacion) || 'Ubicación por confirmar';
+    const eventDescription = normalizeText(eventData?.descripcion);
+
+    const col = document.createElement('div');
+    col.className = 'col';
+
+    const article = document.createElement('article');
+    article.className = 'ticket-card h-100';
+
+    const imageWrap = document.createElement('div');
+    imageWrap.className = 'ticket-card__img-wrap';
+
+    const image = document.createElement('img');
+    image.src = getSafeImageUrl(eventData?.imagen, eventName);
+    image.alt = `Imagen del evento: ${eventName}`;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => {
+      image.src = FALLBACK_IMAGE;
+    }, { once: true });
+
+    imageWrap.appendChild(image);
+
+    if (eventCategory) {
+      const badge = document.createElement('span');
+      badge.className = 'ticket-card__badge';
+      badge.textContent = eventCategory;
+      imageWrap.appendChild(badge);
+    }
+
+    const perforation = document.createElement('div');
+    perforation.className = 'ticket-card__perforation';
+
+    const body = document.createElement('div');
+    body.className = 'ticket-card__body';
+
+    const category = document.createElement('p');
+    category.className = 'ticket-card__cat mb-1';
+    category.textContent = eventCategory;
+
+    const title = document.createElement('h3');
+    title.className = 'ticket-card__title';
+    title.textContent = eventName;
+
+    const dateMeta = createMetaLine('bi bi-calendar3', formatDate(eventData?.fechaHora));
+    const locationMeta = createMetaLine('bi bi-geo-alt', eventLocation);
+    const ticketsMeta = createMetaLine('bi bi-ticket-perforated', formatTickets(eventData?.cantidadBoletos));
+
+    body.append(category, title, dateMeta, locationMeta, ticketsMeta);
+
+    if (eventDescription) {
+      const description = document.createElement('p');
+      description.className = 'ticket-card__meta mt-2';
+      description.style.color = 'var(--ink-soft)';
+      description.style.fontSize = '0.88rem';
+      description.textContent = eventDescription;
+      body.appendChild(description);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'ticket-card__footer mt-auto';
+
+    const price = document.createElement('div');
+    price.className = 'ticket-card__price';
+    price.textContent = formatPrice(eventData?.precioBoleto);
+
+    const priceLabel = document.createElement('small');
+    priceLabel.className = 'd-block';
+    priceLabel.textContent = 'por boleto';
+    price.appendChild(priceLabel);
+
+    const buyButton = document.createElement('button');
+    buyButton.className = 'btn btn-stamp btn-sm';
+    buyButton.type = 'button';
+    buyButton.setAttribute('aria-label', `Comprar boleto para ${eventName}`);
+
+    const buyIcon = document.createElement('i');
+    buyIcon.className = 'bi bi-cart-plus me-1';
+    buyButton.appendChild(buyIcon);
+    buyButton.appendChild(document.createTextNode('Comprar'));
+
+    footer.append(price, buyButton);
+    body.appendChild(footer);
+
+    article.append(imageWrap, perforation, body);
+    col.appendChild(article);
+    return col;
+  }
+
+  function renderEvents(eventsToRender) {
+    clearNode(refs.eventsGrid);
+
+    if (!Array.isArray(eventsToRender) || eventsToRender.length === 0) {
+      setVisible(refs.eventsEmpty, true);
+      return;
+    }
+
+    setVisible(refs.eventsEmpty, false);
+
+    eventsToRender.forEach((eventData) => {
+      refs.eventsGrid?.appendChild(createEventCard(eventData));
+    });
+  }
+
+  function applyFilters() {
+    const searchTerm = normalizeText(refs.searchInput?.value).toLowerCase();
+    const selectedCategory = normalizeText(refs.categoryFilter?.value);
+
+    const filtered = state.events.filter((eventData) => {
+      const categoryValue = normalizeText(eventData?.categoria);
+      const byCategory =
+        !selectedCategory ||
+        selectedCategory === 'todas' ||
+        categoryValue.toLowerCase() === selectedCategory.toLowerCase();
+
+      if (!byCategory) return false;
+
+      if (!searchTerm) return true;
+
+      const searchable = [
+        eventData?.nombre,
+        eventData?.categoria,
+        eventData?.ubicacion,
+        eventData?.descripcion,
+      ]
+        .map((value) => normalizeText(value).toLowerCase())
+        .join(' ');
+
+      return searchable.includes(searchTerm);
+    });
+
+    renderEvents(filtered);
+  }
+
+  async function loadEvents() {
+    setVisible(refs.eventsStatus, true);
+    setVisible(refs.eventsEmpty, false);
+    setError('');
+
+    try {
+      const response = await fetch(EVENTS_ENDPOINT);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      state.events = Array.isArray(data) ? data : [];
+      applyFilters();
+    } catch (error) {
+      state.events = [];
+      clearNode(refs.eventsGrid);
+      setVisible(refs.eventsEmpty, false);
+      setError('No pudimos cargar los eventos. Verifica tu conexión o inténtalo más tarde.');
+      console.error('[Main] Error al cargar eventos:', error);
+    } finally {
+      setVisible(refs.eventsStatus, false);
+    }
+  }
+
+  function showFormAlert(message, type) {
+    if (!refs.formAlert) return;
+
+    if (!message) {
+      refs.formAlert.textContent = '';
+      refs.formAlert.className = 'alert d-none';
+      return;
+    }
+
+    refs.formAlert.textContent = message;
+    refs.formAlert.className = `alert alert-${type}`;
+  }
+
+  function setFormLoading(isLoading) {
+    if (!refs.submitEventBtn) return;
+
+    refs.submitEventBtn.disabled = isLoading;
+    refs.submitEventBtn.innerHTML = isLoading
+      ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Publicando...'
+      : '<i class="bi bi-send-fill me-1"></i>Publicar evento';
+  }
+
+  function getFormPayload(formData) {
+    return {
+      nombre: normalizeText(formData.get('nombre')),
+      categoria: normalizeText(formData.get('categoria')),
+      fechaHora: normalizeText(formData.get('fechaHora')),
+      ubicacion: normalizeText(formData.get('ubicacion')),
+      descripcion: normalizeText(formData.get('descripcion')),
+      precioBoleto: Number(formData.get('precioBoleto')),
+      cantidadBoletos: Number(formData.get('cantidadBoletos')),
+      imagen: normalizeText(formData.get('imagen')),
+    };
+  }
+
+  async function submitEventForm(event) {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!refs.createEventForm) return;
+
+    showFormAlert('', 'success');
+
+    if (!refs.createEventForm.checkValidity()) {
+      refs.createEventForm.classList.add('was-validated');
+      return;
+    }
+
+    const payload = getFormPayload(new FormData(refs.createEventForm));
+
+    if (!Number.isFinite(payload.precioBoleto) || payload.precioBoleto < 0) {
+      showFormAlert('Ingresa un precio válido para el boleto.', 'warning');
+      return;
+    }
+
+    if (!Number.isInteger(payload.cantidadBoletos) || payload.cantidadBoletos < 1) {
+      showFormAlert('Ingresa una cantidad de boletos válida.', 'warning');
+      return;
+    }
+
+    if (!payload.fechaHora || Number.isNaN(new Date(payload.fechaHora).getTime())) {
+      showFormAlert('Ingresa una fecha y hora válidas.', 'warning');
+      return;
+    }
+
+    setFormLoading(true);
+
+    try {
+      const response = await fetch(EVENTS_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const errorMessage = normalizeText(data?.message) || 'No se pudo publicar el evento.';
+        throw new Error(errorMessage);
+      }
+
+      showFormAlert('Evento publicado correctamente.', 'success');
+      refs.createEventForm.reset();
+      refs.createEventForm.classList.remove('was-validated');
+
+      await loadEvents();
+
+      const modalEl = document.getElementById('modalCrearEvento');
+      const modalInstance =
+        modalEl && window.bootstrap && window.bootstrap.Modal
+          ? window.bootstrap.Modal.getInstance(modalEl)
+          : null;
+
+      if (modalInstance) {
+        setTimeout(() => modalInstance.hide(), 900);
+      }
+    } catch (error) {
+      showFormAlert(error.message || 'No se pudo publicar el evento. Inténtalo más tarde.', 'danger');
+      console.error('[Main] Error al publicar evento:', error);
+    } finally {
+      setFormLoading(false);
+    }
+  }
+
+  function bindUIEvents() {
+    refs.searchInput?.addEventListener('input', applyFilters);
+    refs.categoryFilter?.addEventListener('change', applyFilters);
+    refs.searchBtn?.addEventListener('click', applyFilters);
+    refs.createEventForm?.addEventListener('submit', submitEventForm);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindUIEvents();
+    loadEvents();
+  });
+})();

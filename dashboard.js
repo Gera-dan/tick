@@ -1,8 +1,10 @@
 (() => {
   'use strict';
 
-  // ── Auth guard: si no hay sesión, ir al login ─────────────────────────────
-  const token  = localStorage.getItem('entrada_token');
+  const EVENTS_ENDPOINT = '/api/events';
+  const FALLBACK_IMAGE = 'https://placehold.co/600x400/464545/ffffff?text=Entrada';
+
+  const token = localStorage.getItem('entrada_token');
   const nombre = localStorage.getItem('entrada_nombre') || 'Usuario';
   const correo = localStorage.getItem('entrada_correo') || '';
 
@@ -11,18 +13,16 @@
     return;
   }
 
-  // ── Poblar datos del usuario en la UI ────────────────────────────────────
-  const heroUserName   = document.getElementById('heroUserName');
-  const navUserName    = document.getElementById('navUserName');
-  const navUserEmail   = document.getElementById('navUserEmail');
-  const userAvatar     = document.getElementById('userAvatarInitial');
+  const heroUserName = document.getElementById('heroUserName');
+  const navUserName = document.getElementById('navUserName');
+  const navUserEmail = document.getElementById('navUserEmail');
+  const userAvatar = document.getElementById('userAvatarInitial');
 
-  if (heroUserName)  heroUserName.textContent  = nombre;
-  if (navUserName)   navUserName.textContent    = nombre;
-  if (navUserEmail)  navUserEmail.textContent   = correo;
-  if (userAvatar)    userAvatar.textContent     = nombre.charAt(0).toUpperCase();
+  if (heroUserName) heroUserName.textContent = nombre;
+  if (navUserName) navUserName.textContent = nombre;
+  if (navUserEmail) navUserEmail.textContent = correo;
+  if (userAvatar) userAvatar.textContent = nombre.charAt(0).toUpperCase();
 
-  // ── Logout ────────────────────────────────────────────────────────────────
   const logoutBtn = document.getElementById('logoutBtn');
   if (logoutBtn) {
     logoutBtn.addEventListener('click', () => {
@@ -34,11 +34,37 @@
     });
   }
 
-  // ── Renderizar una tarjeta de evento ─────────────────────────────────────
+  function normalizeText(value) {
+    return typeof value === 'string' ? value.trim() : '';
+  }
+
+  function createPlaceholderImage(eventName) {
+    const label = normalizeText(eventName) || 'Evento';
+    return `https://placehold.co/600x400/00ACAC/ffffff?text=${encodeURIComponent(label)}`;
+  }
+
+  function getSafeImageUrl(candidate, eventName) {
+    const raw = normalizeText(candidate);
+    if (!raw) return createPlaceholderImage(eventName);
+
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+        return parsed.href;
+      }
+    } catch {
+      return createPlaceholderImage(eventName);
+    }
+
+    return createPlaceholderImage(eventName);
+  }
+
   function formatDate(dateString) {
-    if (!dateString) return '—';
-    const d = new Date(dateString);
-    return d.toLocaleDateString('es-MX', {
+    if (!dateString) return 'Fecha por confirmar';
+    const date = new Date(dateString);
+    if (Number.isNaN(date.getTime())) return 'Fecha por confirmar';
+
+    return date.toLocaleDateString('es-MX', {
       weekday: 'short',
       day: '2-digit',
       month: 'short',
@@ -49,112 +75,173 @@
   }
 
   function formatPrice(price) {
-    if (price === undefined || price === null) return '—';
-    if (price === 0) return 'Gratis';
+    const amount = Number(price);
+    if (!Number.isFinite(amount)) return '—';
+    if (amount === 0) return 'Gratis';
+
     return new Intl.NumberFormat('es-MX', {
       style: 'currency',
       currency: 'MXN',
       minimumFractionDigits: 0,
-    }).format(price);
+    }).format(amount);
   }
 
-  function createEventCard(event) {
+  function formatTickets(value) {
+    const amount = Number(value);
+    if (!Number.isFinite(amount) || amount < 0) return 'Boletos por confirmar';
+    return `${amount.toLocaleString('es-MX')} boletos`;
+  }
+
+  function createMetaLine(iconClass, text) {
+    const line = document.createElement('p');
+    line.className = 'ticket-card__meta';
+
+    const icon = document.createElement('i');
+    icon.className = iconClass;
+
+    line.append(icon, document.createTextNode(` ${text}`));
+    return line;
+  }
+
+  function createEventCard(eventData) {
+    const eventName = normalizeText(eventData?.nombre) || 'Sin nombre';
+    const eventCategory = normalizeText(eventData?.categoria) || 'Evento';
+    const eventLocation = normalizeText(eventData?.ubicacion) || 'Ubicación por confirmar';
+    const eventDescription = normalizeText(eventData?.descripcion);
+
     const col = document.createElement('div');
     col.className = 'col';
 
-    const imageSrc = event.imagen && event.imagen.trim()
-      ? event.imagen
-      : `https://placehold.co/600x400/00ACAC/ffffff?text=${encodeURIComponent(event.nombre || 'Evento')}`;
+    const article = document.createElement('article');
+    article.className = 'ticket-card h-100';
 
-    col.innerHTML = `
-      <article class="ticket-card h-100">
-        <div class="ticket-card__img-wrap">
-          <img
-            src="${imageSrc}"
-            alt="Imagen del evento: ${event.nombre || 'Evento'}"
-            loading="lazy"
-            onerror="this.src='https://placehold.co/600x400/464545/ffffff?text=Entrada'"
-          >
-          ${event.categoria
-            ? `<span class="ticket-card__badge">${event.categoria}</span>`
-            : ''}
-        </div>
+    const imageWrap = document.createElement('div');
+    imageWrap.className = 'ticket-card__img-wrap';
 
-        <div class="ticket-card__perforation"></div>
+    const image = document.createElement('img');
+    image.src = getSafeImageUrl(eventData?.imagen, eventName);
+    image.alt = `Imagen del evento: ${eventName}`;
+    image.loading = 'lazy';
+    image.addEventListener('error', () => {
+      image.src = FALLBACK_IMAGE;
+    }, { once: true });
 
-        <div class="ticket-card__body">
-          <p class="ticket-card__cat mb-1">${event.categoria || 'Evento'}</p>
-          <h3 class="ticket-card__title">${event.nombre || 'Sin nombre'}</h3>
+    imageWrap.appendChild(image);
 
-          <p class="ticket-card__meta">
-            <i class="bi bi-calendar3"></i>
-            ${formatDate(event.fechaHora)}
-          </p>
-          <p class="ticket-card__meta">
-            <i class="bi bi-geo-alt"></i>
-            ${event.ubicacion || 'Por confirmar'}
-          </p>
-          ${event.descripcion
-            ? `<p class="ticket-card__meta mt-2" style="color:var(--ink-soft);font-size:0.88rem;">${event.descripcion}</p>`
-            : ''}
+    const badge = document.createElement('span');
+    badge.className = 'ticket-card__badge';
+    badge.textContent = eventCategory;
+    imageWrap.appendChild(badge);
 
-          <div class="ticket-card__footer mt-auto">
-            <div class="ticket-card__price">
-              ${formatPrice(event.precioBoleto)}
-              <small class="d-block">por boleto</small>
-            </div>
-            <button
-              class="btn btn-stamp btn-sm"
-              type="button"
-              aria-label="Comprar boleto para ${event.nombre || 'este evento'}">
-              <i class="bi bi-cart-plus me-1"></i>Comprar
-            </button>
-          </div>
-        </div>
-      </article>
-    `;
+    const perforation = document.createElement('div');
+    perforation.className = 'ticket-card__perforation';
 
+    const body = document.createElement('div');
+    body.className = 'ticket-card__body';
+
+    const category = document.createElement('p');
+    category.className = 'ticket-card__cat mb-1';
+    category.textContent = eventCategory;
+
+    const title = document.createElement('h3');
+    title.className = 'ticket-card__title';
+    title.textContent = eventName;
+
+    body.append(
+      category,
+      title,
+      createMetaLine('bi bi-calendar3', formatDate(eventData?.fechaHora)),
+      createMetaLine('bi bi-geo-alt', eventLocation),
+      createMetaLine('bi bi-ticket-perforated', formatTickets(eventData?.cantidadBoletos))
+    );
+
+    if (eventDescription) {
+      const description = document.createElement('p');
+      description.className = 'ticket-card__meta mt-2';
+      description.style.color = 'var(--ink-soft)';
+      description.style.fontSize = '0.88rem';
+      description.textContent = eventDescription;
+      body.appendChild(description);
+    }
+
+    const footer = document.createElement('div');
+    footer.className = 'ticket-card__footer mt-auto';
+
+    const price = document.createElement('div');
+    price.className = 'ticket-card__price';
+    price.textContent = formatPrice(eventData?.precioBoleto);
+
+    const small = document.createElement('small');
+    small.className = 'd-block';
+    small.textContent = 'por boleto';
+    price.appendChild(small);
+
+    const buyButton = document.createElement('button');
+    buyButton.className = 'btn btn-stamp btn-sm';
+    buyButton.type = 'button';
+    buyButton.setAttribute('aria-label', `Comprar boleto para ${eventName}`);
+
+    const buyIcon = document.createElement('i');
+    buyIcon.className = 'bi bi-cart-plus me-1';
+    buyButton.append(buyIcon, document.createTextNode('Comprar'));
+
+    footer.append(price, buyButton);
+    body.appendChild(footer);
+
+    article.append(imageWrap, perforation, body);
+    col.appendChild(article);
     return col;
   }
 
-  // ── Actualizar barra de estadísticas ─────────────────────────────────────
   function updateStats(events) {
-    const totalEl    = document.getElementById('statTotalEvents');
-    const nextEl     = document.getElementById('statNextDays');
-    const catsEl     = document.getElementById('statCategories');
+    const totalEl = document.getElementById('statTotalEvents');
+    const nextEl = document.getElementById('statNextDays');
+    const catsEl = document.getElementById('statCategories');
 
-    if (totalEl) totalEl.textContent = events.length;
+    if (totalEl) totalEl.textContent = String(events.length);
 
-    const now   = new Date();
-    const in30  = new Date(now);
+    const now = new Date();
+    const in30 = new Date(now);
     in30.setDate(in30.getDate() + 30);
-    const próximos = events.filter((e) => {
-      const d = new Date(e.fechaHora);
-      return d >= now && d <= in30;
-    });
-    if (nextEl) nextEl.textContent = próximos.length;
 
-    const cats = new Set(events.map((e) => e.categoria).filter(Boolean));
-    if (catsEl) catsEl.textContent = cats.size || '—';
+    const upcoming = events.filter((eventData) => {
+      const date = new Date(eventData?.fechaHora);
+      return !Number.isNaN(date.getTime()) && date >= now && date <= in30;
+    });
+
+    if (nextEl) nextEl.textContent = String(upcoming.length);
+
+    const categories = new Set(
+      events
+        .map((eventData) => normalizeText(eventData?.categoria))
+        .filter(Boolean)
+    );
+    if (catsEl) catsEl.textContent = categories.size ? String(categories.size) : '—';
   }
 
-  // ── Cargar y renderizar eventos ───────────────────────────────────────────
+  function clearNode(node) {
+    if (!node) return;
+    while (node.firstChild) {
+      node.removeChild(node.firstChild);
+    }
+  }
+
   async function loadEvents() {
-    const grid       = document.getElementById('eventsGrid');
+    const grid = document.getElementById('eventsGrid');
     const emptyState = document.getElementById('emptyState');
     const eventsAlert = document.getElementById('eventsAlert');
 
-    try {
-      const response = await fetch('/api/events');
+    if (eventsAlert) {
+      eventsAlert.textContent = '';
+      eventsAlert.classList.add('d-none');
+    }
 
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
+    try {
+      const response = await fetch(EVENTS_ENDPOINT);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const events = await response.json();
-
-      // Quitar skeletons
-      if (grid) grid.innerHTML = '';
+      clearNode(grid);
 
       if (!Array.isArray(events) || events.length === 0) {
         if (emptyState) emptyState.classList.remove('d-none');
@@ -162,24 +249,23 @@
         return;
       }
 
+      if (emptyState) emptyState.classList.add('d-none');
       updateStats(events);
-
-      events.forEach((event) => {
-        if (grid) grid.appendChild(createEventCard(event));
+      events.forEach((eventData) => {
+        grid?.appendChild(createEventCard(eventData));
       });
-    } catch (err) {
-      // Quitar skeletons
-      if (grid) grid.innerHTML = '';
+    } catch (error) {
+      clearNode(grid);
+      if (emptyState) emptyState.classList.add('d-none');
 
       if (eventsAlert) {
         eventsAlert.textContent = 'No pudimos cargar los eventos. Verifica tu conexión o intenta recargar la página.';
         eventsAlert.classList.remove('d-none');
       }
 
-      console.error('[Dashboard] Error al cargar eventos:', err);
+      console.error('[Dashboard] Error al cargar eventos:', error);
     }
   }
 
-  // ── Iniciar ───────────────────────────────────────────────────────────────
   document.addEventListener('DOMContentLoaded', loadEvents);
 })();
