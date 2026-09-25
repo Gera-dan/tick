@@ -385,4 +385,31 @@
     bindUIEvents();
     loadEvents();
   });
+  document.addEventListener('DOMContentLoaded', () => {
+  const contactForm = document.getElementById('contact-form');
+  
+  if (contactForm) {
+    contactForm.addEventListener('submit', function(event) {
+      event.preventDefault();
+      
+      const submitBtn = document.getElementById('button-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Enviando...';
+
+      // REEMPLAZA 'TU_SERVICE_ID' y 'TU_TEMPLATE_ID' con los datos de tu cuenta de EmailJS
+      emailjs.sendForm('Servicio_ticket', 'template_nv6qelg', this)
+        .then(() => {
+            alert('¡Mensaje enviado con éxito a Gmail!');
+            contactForm.reset();
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Enviar Mensaje';
+        }, (error) => {
+            console.error('Error al enviar:', error);
+            alert('Hubo un error al enviar el mensaje. Inténtalo de nuevo.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Enviar Mensaje';
+        });
+    });
+  }
+});
 })();
