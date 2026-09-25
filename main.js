@@ -397,7 +397,7 @@
       submitBtn.textContent = 'Enviando...';
 
       // REEMPLAZA 'TU_SERVICE_ID' y 'TU_TEMPLATE_ID' con los datos de tu cuenta de EmailJS
-      emailjs.sendForm('TU_SERVICE_ID', 'TU_TEMPLATE_ID', this)
+      emailjs.sendForm('Servicio_ticket', 'template_nv6qelg', this)
         .then(() => {
             alert('¡Mensaje enviado con éxito a Gmail!');
             contactForm.reset();
