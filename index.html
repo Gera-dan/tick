@@ -19,6 +19,15 @@
 
   <!-- Estilos propios -->
   <link rel="stylesheet" href="css/custom.css">
+  <!-- SDK de EmailJS -->
+  <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script type="text/javascript">
+    (function() {
+      emailjs.init({
+        publicKey: "gAz8bkitzMnTsZV35",
+      });
+    })();
+  </script>
 </head>
 <body>
 
@@ -318,6 +327,47 @@
 
   <div class="tear-divider tear-divider--to-paper" aria-hidden="true"></div>
 
+  <!-- SECCIÓN DE CONTACTO INTERACTIVO (EMAILJS) -->
+    <section id="contacto" class="section-ticket bg-ink text-paper py-5">
+      <div class="container py-4">
+        <div class="row justify-content-center">
+          <div class="col-lg-8">
+            <div class="card border-0 p-4 rounded-4 shadow-sm text-paper" style="background-color: rgba(255, 255, 255, 0.05) !important;">
+              <div class="card-body p-3">
+                <h2 class="fw-bold mb-3 text-center text-paper">Contáctanos</h2>
+                <p class="text-center text-paper-muted mb-4">
+                  ¿Tienes dudas sobre algún evento o necesitas soporte con tus boletos? Envíanos un mensaje y te responderemos a la brevedad.
+                </p>
+                
+                <!-- Formulario conectado a EmailJS -->
+                <form id="contact-form">
+                  <div class="mb-3">
+                    <label for="name" class="form-label text-paper">Tu Nombre</label>
+                    <input type="text" class="form-control bg-dark text-white border-secondary" id="name" name="name" required placeholder="Escribe tu nombre">
+                  </div>
+                  
+                  <div class="mb-3">
+                    <label for="email" class="form-label text-paper">Correo Electrónico</label>
+                    <input type="email" class="form-control bg-dark text-white border-secondary" id="email" name="email" required placeholder="tucorreo@ejemplo.com">
+                  </div>
+                  
+                  <div class="mb-3">
+                    <label for="message" class="form-label text-paper">Mensaje</label>
+                    <textarea class="form-control bg-dark text-white border-secondary" id="message" name="message" rows="4" required placeholder="¿En qué podemos ayudarte?"></textarea>
+                  </div>
+                  
+                  <div class="text-center mt-4">
+                    <button type="submit" class="btn btn-primary px-5 py-2 fw-bold" id="button-submit">Enviar Mensaje</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  <div class="tear-divider tear-divider--to-ink" aria-hidden="true"></div>
   <!-- ============ FOOTER ============ -->
   <footer id="contacto" class="footer bg-ink text-paper">
     <div class="container py-5">
@@ -361,9 +411,9 @@
         <div class="col-lg-4">
           <h4 class="footer-heading">Contacto</h4>
           <ul class="footer-links">
-            <li><i class="bi bi-envelope me-2"></i>hola@entrada.com</li>
-            <li><i class="bi bi-telephone me-2"></i>+52 55 0000 0000</li>
-            <li><i class="bi bi-geo-alt me-2"></i>Ciudad de México, México</li>
+            <li><i class="bi bi-envelope me-2"></i>smart.ticket.contacto@gmail.com</li>
+            <li><i class="bi bi-telephone me-2"></i>+52 771 131 0760</li>
+            <li><i class="bi bi-geo-alt me-2"></i>Mixquiahuala, Hidalgo</li>
           </ul>
 
           <div class="footer-map">
