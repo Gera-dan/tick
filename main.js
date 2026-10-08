@@ -187,6 +187,14 @@
     buyButton.type = 'button';
     buyButton.setAttribute('aria-label', `Comprar boleto para ${eventName}`);
 
+    // Redirige al checkout pasando el ID del evento
+    buyButton.addEventListener('click', () => {
+      const eventId = eventData?._id;
+      if (eventId) {
+        window.location.href = `evento.html?id=${encodeURIComponent(eventId)}`;
+      }
+    });
+
     const buyIcon = document.createElement('i');
     buyIcon.className = 'bi bi-cart-plus me-1';
     buyButton.appendChild(buyIcon);
