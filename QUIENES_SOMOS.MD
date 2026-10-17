@@ -2,7 +2,7 @@
 
 ## Sobre el proyecto
 
-**tick** es una plataforma digital para descubrir, publicar y gestionar eventos de recreación en el Valle del Mezquital. El proyecto nace con la intención de acercar a la comunidad las ferias patronales, bailes, palenques, charreadas y otras actividades culturales y de entretenimiento de la región, mediante una experiencia sencilla, accesible y confiable.
+**tick** es una plataforma digital para descubrir, publicar y gestionar eventos de recreación en el Valle del Mezquital. El proyecto nace con la intención de acercar a la comunidad las ferias patronales, bailes, palenques, charreadas y otras actividades culturales y de entretenimiento de la región, mediante una experiencia sencilla, accesible y confiable..
 
 Nuestra propuesta combina una plataforma web con una futura aplicación móvil para conectar a dos tipos de usuarios:
 
