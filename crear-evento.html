@@ -42,6 +42,11 @@
     .org-form .form-control:focus, .org-form .form-select:focus { border-color: var(--stamp-red); box-shadow: 0 0 0 .2rem rgba(0,172,172,.2); }
     .org-form .form-check-input:checked { background-color: var(--stamp-red); border-color: var(--stamp-red); }
     @media (max-width: 991.98px) { .org-sticky { position: static; } }
+    .org-terms { font-size: .95rem; line-height: 1.6; }
+    .org-terms__h { font-family: var(--font-display); font-size: 1.1rem; margin: 1.25rem 0 .4rem; color: var(--ink); }
+    .org-terms__h:first-child { margin-top: 0; }
+    .org-terms ul { padding-left: 1.2rem; }
+    #org-terms-progress { background-color: var(--stamp-red); transition: width .1s linear; }
   </style>
 </head>
 <body class="org-page">
@@ -262,11 +267,7 @@
           <!-- Bloque 6 -->
           <section class="org-block">
             <h2 class="org-block__title"><i class="bi bi-rocket-takeoff"></i>Publicación</h2>
-            <div class="form-check mb-3">
-              <input class="form-check-input" type="checkbox" id="org-check-terminos" required>
-              <label class="form-check-label" for="org-check-terminos">Declaro que soy organizador o representante autorizado del evento y que la información es verídica.</label>
-              <div class="invalid-feedback">Debes aceptar la declaración para publicar.</div>
-            </div>
+            <p class="small text-muted mb-3"><i class="bi bi-shield-check me-1"></i>Al pulsar «Publicar evento» se mostrarán los Términos y Condiciones del organizador. Debes leerlos hasta el final y aceptarlos para que tu evento se publique.</p>
             <div class="alert alert-danger d-none" id="org-form-error" role="alert"></div>
             <button type="submit" class="btn btn-stamp btn-lg w-100" id="org-btn-submit">
               <span class="spinner-border spinner-border-sm me-2 d-none" id="org-btn-spinner" aria-hidden="true"></span>
@@ -278,13 +279,100 @@
     </div>
   </main>
 
+  <!-- ============ MODAL TÉRMINOS Y CONDICIONES ============ -->
+  <div class="modal fade" id="org-modal-terms" tabindex="-1" aria-labelledby="orgTermsTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="org-h mb-0" id="orgTermsTitle">Términos y Condiciones para Organizadores</h2>
+            <div class="small text-muted">Smart Tickets · Versión 1.1 · 18 de octubre de 2026</div>
+          </div>
+        </div>
+        <div class="progress rounded-0" style="height:6px" role="progressbar" aria-label="Progreso de lectura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar" id="org-terms-progress" style="width:0%"></div>
+        </div>
+        <div class="modal-body org-terms" id="org-terms-body" tabindex="0">
+          <h3 class="org-terms__h">1. Quiénes somos y qué hace Smart Tickets</h3>
+          <p>Smart Tickets es una plataforma digital que permite a organizadores publicar eventos y vender boletos electrónicos con control de acceso mediante código QR. <strong>Smart Tickets actúa únicamente como intermediaria en la venta de boletos; la realización del evento y la prestación del espectáculo son responsabilidad exclusiva del organizador.</strong></p>
+          <h3 class="org-terms__h">2. Aceptación</h3>
+          <p>Al publicar un evento en la aplicación, el organizador declara haber leído, comprendido y aceptado en su totalidad estos términos y condiciones. Si no está de acuerdo con ellos, deberá abstenerse de utilizar la plataforma.</p>
+          <h3 class="org-terms__h">3. Declaración del organizador</h3>
+          <p>El organizador declara bajo protesta de decir verdad que:</p>
+          <ul>
+            <li>Es mayor de edad y cuenta con la capacidad legal suficiente para contratar, o bien, actúa como representante legal debidamente facultado de la empresa, agrupación o comité organizador.</li>
+            <li>Toda la información capturada (nombre del evento, fechas, horarios, recintos, precios, descripción, clasificación por edades y datos de contacto) es real, verídica y actualizada.</li>
+            <li>Es titular o cuenta con la autorización de uso de los derechos de propiedad intelectual (marcas, logotipos, imágenes y textos) que suba a la aplicación.</li>
+          </ul>
+          <h3 class="org-terms__h">4. Permisos, autorizaciones y normativa local</h3>
+          <p>El organizador es el único responsable de tramitar y obtener de manera oportuna todas las licencias, permisos y avisos necesarios ante las autoridades competentes. Específicamente, deberá cumplir con la normativa de espectáculos públicos del estado de Hidalgo y del municipio donde se realice el evento, con las disposiciones de Protección Civil y, si aplica, con el pago de derechos ante la Sociedad de Autores y Compositores de México (SACM). Smart Tickets podrá solicitar en cualquier momento evidencia digital de dichos permisos y suspender la venta si no son acreditados.</p>
+          <h3 class="org-terms__h">5. Aforo y boletaje</h3>
+          <ul>
+            <li>El organizador es responsable de configurar el límite de boletos a la venta respetando estrictamente el aforo máximo autorizado por Protección Civil para el recinto.</li>
+            <li>Cada boleto emitido contará con un código QR único y de un solo uso para el control de acceso.</li>
+            <li>Queda prohibido emitir, duplicar o vender boletos fuera de la plataforma para el mismo evento.</li>
+          </ul>
+          <h3 class="org-terms__h">6. Precios, comisión y transparencia</h3>
+          <ul>
+            <li>De acuerdo con los lineamientos de transparencia de la PROFECO, el organizador debe registrar el precio real del boleto en pesos mexicanos (MXN).</li>
+            <li><strong>El precio registrado es el precio total que pagará el comprador.</strong> La aplicación no agrega cargos por servicio al comprador y se lo muestra desde el inicio del proceso de compra.</li>
+            <li>Smart Tickets cobrará una <strong>comisión del 7% sobre el precio de cada boleto vendido, la cual se descuenta al organizador</strong> en la liquidación (cláusula 11).</li>
+            <li>Conforme a los artículos 7 y 58 de la LFPC, queda prohibido que el organizador cobre cargos adicionales o comisiones no informadas al comprador al validar el acceso en taquilla.</li>
+          </ul>
+          <h3 class="org-terms__h">7. Publicidad y cambios en el evento</h3>
+          <p>El organizador se obliga a no publicar información engañosa. En caso de modificaciones en el elenco, horarios, fecha o locación, deberá actualizarlas inmediatamente en el panel de Smart Tickets y notificar a los compradores a través de los canales de la aplicación.</p>
+          <h3 class="org-terms__h">8. Cancelación, posposición y reembolsos</h3>
+          <ul>
+            <li><strong>Cancelación por causas imputables al organizador</strong> (logística, cancelación de artistas, falta de permisos u otras): el organizador se obliga a reembolsar al comprador el 100% del importe pagado por el boleto. Además, el consumidor tiene derecho a una compensación del 20% sobre el valor del boleto, conforme a los artículos 92 Bis y 92 Ter de la LFPC.</li>
+            <li><strong>Cancelación por causas no imputables al organizador</strong> (por ejemplo, fuerza mayor o caso fortuito): el comprador recibirá el reembolso del importe pagado por el boleto, sin la compensación adicional.</li>
+            <li><strong>Posposición:</strong> si el evento cambia de fecha, el comprador podrá elegir entre usar su boleto en la nueva fecha o solicitar la devolución íntegra del importe pagado.</li>
+            <li><strong>Plazo:</strong> como política de Smart Tickets, la devolución se realizará dentro de un máximo de <strong>30 días naturales</strong> a partir del aviso de cancelación o posposición.</li>
+            <li>Los reembolsos y compensaciones se pagan con el fondo de ventas retenido por la aplicación, y su costo corre a cargo del organizador.</li>
+          </ul>
+          <h3 class="org-terms__h">9. Acceso al evento y políticas de admisión</h3>
+          <p>El organizador se compromete a permitir el acceso a toda persona que presente un código QR legítimo emitido por la aplicación. Los criterios de restricción (como mayoría de edad o vestimenta especial) deben detallarse de forma explícita en la descripción del evento antes de la compra, para evitar violaciones a los derechos del consumidor.</p>
+          <h3 class="org-terms__h">10. Prohibición de acaparamiento y reventa</h3>
+          <p>Queda prohibido que el organizador, su personal o sus allegados utilicen cuentas ficticias dentro de la aplicación para acaparar boletos con el fin de revenderlos a un precio mayor. De detectarse patrones fraudulentos, Smart Tickets cancelará las cuentas involucradas y bloqueará los accesos asignados.</p>
+          <h3 class="org-terms__h">11. Liquidación y pago a organizadores</h3>
+          <p>Smart Tickets dispersará los fondos recaudados por la venta de boletos, <strong>menos la comisión del 7%</strong> y las retenciones por contracargos o reembolsos, en un plazo de 5 días hábiles posteriores a la realización exitosa del evento. No se realizarán liquidaciones anticipadas, con el fin de proteger el fondo de reembolso de los consumidores en caso de cancelación repentina.</p>
+          <h3 class="org-terms__h">12. Protección de datos personales</h3>
+          <p>En cumplimiento de la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, el organizador acepta que solo recibirá de Smart Tickets los datos estrictamente necesarios para operar el evento (nombre del asistente y folio del boleto). Tiene prohibido usarlos para fines publicitarios ajenos, venderlos o transferirlos a terceros. Smart Tickets trata los datos conforme a su <strong>Aviso de Privacidad</strong>.</p>
+          <h3 class="org-terms__h">13. Contenido prohibido</h3>
+          <p>No se permitirá la publicación de eventos que vulneren las leyes mexicanas, promuevan explícitamente la violencia, discursos de odio, discriminación por cualquier índole o que involucren actividades ilícitas.</p>
+          <h3 class="org-terms__h">14. Suspensión del servicio</h3>
+          <p>Smart Tickets se reserva la facultad de dar de baja cualquier evento o bloquear la cuenta del organizador si existen indicios claros de fraude, quejas recurrentes ante la PROFECO, o si el organizador no demuestra contar con las autorizaciones del ayuntamiento correspondiente. En caso de baja de un evento, se reembolsará a los compradores conforme a la cláusula 8.</p>
+          <h3 class="org-terms__h">15. Deslinde de responsabilidad</h3>
+          <p>El organizador exime a Smart Tickets de la responsabilidad civil o laboral derivada de accidentes dentro del recinto, fallas técnicas de sonido o iluminación, sobrecupo, disputas con los artistas contratados o multas emitidas por las autoridades del estado de Hidalgo o del municipio, <strong>sin perjuicio de los derechos irrenunciables de los consumidores</strong> y de las responsabilidades que la ley no permita eximir.</p>
+          <h3 class="org-terms__h">16. Modificaciones de los términos</h3>
+          <p>La plataforma podrá actualizar estos términos en cualquier momento. Las nuevas condiciones aplicarán de manera inmediata a cada nuevo evento que el organizador publique con posterioridad a la fecha de modificación.</p>
+          <h3 class="org-terms__h">17. Legislación y jurisdicción aplicable</h3>
+          <p>Estos términos se rigen por las leyes federales de los Estados Unidos Mexicanos y la normativa vigente del estado de Hidalgo. Para cualquier controversia no conciliable a través de la PROFECO, las partes se someten a los tribunales competentes de Pachuca de Soto, Hidalgo, renunciando a cualquier otro fuero por razón de su domicilio presente o futuro.</p>
+          <h3 class="org-terms__h">18. Medios de contacto técnico y legal</h3>
+          <p>Para soporte técnico, aclaraciones de liquidaciones o requerimientos legales:</p>
+          <ul>
+            <li>Correo electrónico: smart.ticket.contacto@gmail.com</li>
+            <li>Teléfono de soporte: +52 771 131 0760</li>
+            <li>Domicilio operativo: Mixquiahuala de Juárez, Hidalgo, México.</li>
+          </ul>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <span class="small text-muted" id="org-terms-hint" aria-live="polite"></span>
+          <div class="d-flex gap-2 ms-auto">
+            <button type="button" class="btn btn-outline-secondary" id="org-btn-terms-decline">Declinar</button>
+            <button type="button" class="btn btn-stamp" id="org-btn-terms-accept" disabled>Aceptar y publicar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ============ MODAL ÉXITO ============ -->
   <div class="modal fade" id="org-modal-success" tabindex="-1" aria-labelledby="orgModalTitle" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content text-center p-3">
         <div class="modal-body">
           <i class="bi bi-patch-check-fill org-success-icon"></i>
-          <h2 class="org-h mt-2" id="orgModalTitle">Evento publicado</h2>
+          <h2 class="org-h mt-2" id="orgModalTitle">¡Publicado con éxito!</h2>
           <p class="fw-semibold mb-1" id="org-success-name"></p>
           <p class="small text-muted mb-1" id="org-success-summary"></p>
           <p class="small text-muted mb-3">ID: <code id="org-success-id"></code></p>
@@ -308,8 +396,7 @@
             <i class="bi bi-ticket-perforated-fill"></i> Entrada
           </a>
           <p class="text-paper-muted mt-3">
-            La plataforma donde compradores encuentran su próximo evento y organizadores lo hacen posible.
-          </p>
+            La plataforma donde compradores encuentran su próximo evento y organizadores lo hacen posible.</p>
           <div class="social-icons mt-3">
             <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
             <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
