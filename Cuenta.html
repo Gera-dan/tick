@@ -133,6 +133,15 @@
                 <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none" id="goToRegisterLink">Regístrate gratis</button>
               </p>
             </section>
+            <!-- INICIO CRITERIO 07: ACCESO A HISTORIAL -->
+            <div class="mt-4 p-3 rounded border border-secondary text-center" style="background-color: rgba(255, 255, 255, 0.05);">
+              <h4 class="h6 text-paper mb-2"><i class="bi bi-clock-history me-2"></i>Historial de Actividad</h4>
+              <p class="text-paper-muted small mb-3">Revisa el estado de tus boletos y compras anteriores.</p>
+              <a href="#" class="btn btn-outline-stamp btn-sm w-100">
+                Ver mi historial de compras
+              </a>
+            </div>
+            <!-- FIN CRITERIO 07 -->
 
             <!-- ===================== REGISTRO ===================== -->
             <section id="registerSection" class="d-none">
@@ -190,6 +199,18 @@
                     required>
                   <div class="invalid-feedback">Confirma tu contraseña.</div>
                 </div>
+                <!-- INICIO CRITERIO 07: OPT-IN Y AVISO DE PRIVACIDAD -->
+                <div class="form-check mb-4 text-start">
+                  <input class="form-check-input" type="checkbox" value="" id="optInPrivacidad" required>
+                  <label class="form-check-label text-paper-muted" for="optInPrivacidad" style="font-size: 0.9rem;">
+                    He leído y otorgo mi consentimiento expreso (Opt-in) sobre el 
+                    <a href="#" class="text-primary text-decoration-none" data-bs-toggle="modal" data-bs-target="#modalPrivacidad">Aviso de Privacidad Integral</a>.
+                  </label>
+                  <div class="invalid-feedback">
+                    Debes aceptar el aviso de privacidad para continuar.
+                  </div>
+                </div>
+                <!-- FIN CRITERIO 07 -->
 
                 <button type="submit" id="registerSubmitBtn" class="btn btn-stage w-100">
                   <i class="bi bi-person-check me-1"></i>Crear cuenta
