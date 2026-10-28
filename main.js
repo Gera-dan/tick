@@ -159,7 +159,12 @@
     const locationMeta = createMetaLine('bi bi-geo-alt', eventLocation);
     const ticketsMeta = createMetaLine('bi bi-ticket-perforated', formatTickets(eventData?.cantidadBoletos));
 
-    body.append(category, title, dateMeta, locationMeta, ticketsMeta);
+    // --- INICIO CRITERIO 06: GARANTÍA VISIBLE ---
+    const garantiaBadge = document.createElement('div');
+    garantiaBadge.className = 'badge bg-success bg-opacity-10 text-success mt-2 mb-2 d-inline-block border border-success';
+    garantiaBadge.innerHTML = '<i class="bi bi-shield-check me-1"></i> Garantía de compra segura';
+    // --- FIN CRITERIO 06 ---
+    body.append(category, title, dateMeta, locationMeta, ticketsMeta, garantiaBadge);
 
     if (eventDescription) {
       const description = document.createElement('p');
