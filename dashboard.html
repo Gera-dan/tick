@@ -132,12 +132,7 @@
         </ul>
 
         <div class="d-flex align-items-center gap-3">
-          <!-- BOTÓN PUBLICAR EVENTO (Directo en el dashboard con sesión activa) -->
-          <a href="crear-evento.html" class="btn btn-stage btn-sm d-none d-lg-inline-flex align-items-center">
-            <i class="bi bi-plus-circle me-1"></i> Publicar mi evento
-          </a>
-
-          <!-- Info del usuario -->
+          <!-- 1. Info del usuario (Avatar, Nombre y Correo) -->
           <div class="d-flex align-items-center gap-2">
             <div class="user-avatar" id="userAvatarInitial" aria-hidden="true">?</div>
             <div class="d-none d-lg-block">
@@ -145,7 +140,13 @@
               <p class="nav-user-email mb-0" id="navUserEmail"></p>
             </div>
           </div>
-          <!-- Botón logout -->
+
+          <!-- 2. Botón Publicar Evento (Ahora en medio) -->
+          <a href="crear-evento.html" class="btn btn-stage btn-sm d-none d-lg-inline-flex align-items-center">
+            <i class="bi bi-plus-circle me-1"></i> Publicar mi evento
+          </a>
+
+          <!-- 3. Botón de Cerrar sesión -->
           <button id="logoutBtn" class="btn btn-outline-stamp btn-sm">
             <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión
           </button>
