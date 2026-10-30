@@ -472,7 +472,12 @@
 // ==========================================
 document.addEventListener('DOMContentLoaded', () => {
   const reviewContainer = document.getElementById('review-action-container');
-  
+
+  // El nombre lo escribe el usuario al registrarse: se escapa antes de usarlo en innerHTML
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+
   if (reviewContainer) {
     const token = localStorage.getItem('entrada_token');
     const nombre = localStorage.getItem('entrada_nombre') || 'Usuario';
@@ -480,7 +485,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (token) {
       // 1. EL USUARIO TIENE SESIÓN: Mostrar el formulario para opinar
       reviewContainer.innerHTML = `
-        <h4 class="h5 fw-bold mb-3 text-dark">¡Hola ${nombre}! Déjanos tu opinión</h4>
+        <h4 class="h5 fw-bold mb-3 text-dark">¡Hola ${escapeHtml(nombre)}! Déjanos tu opinión</h4>
         <p class="text-muted small mb-4">¿Cómo calificarías tu experiencia usando la plataforma de Entrada?</p>
         <form id="form-resena" class="text-start">
           <div class="mb-3 d-flex justify-content-center gap-2 text-warning fs-3" style="cursor: pointer;">
