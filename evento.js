@@ -301,7 +301,7 @@
   }
 
   function renderEvent(event) {
-    if (refs.eventTitle) refs.eventTitle.textContent = event.nombre || 'Evento de Entrada';
+    if (refs.eventTitle) refs.eventTitle.textContent = event.nombre || 'Evento de SmarTickets';
     if (refs.eventCategory) {
       refs.eventCategory.innerHTML = `<i class="bi bi-tag-fill me-1 text-warning"></i> ${event.categoria || 'General'}`;
     }

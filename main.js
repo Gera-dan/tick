@@ -467,7 +467,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else {
       // 2. EL USUARIO NO TIENE SESIÓN: Bloquear y pedir Login
       reviewContainer.innerHTML = `
-        <h4 class="h5 fw-bold mb-2 text-dark">¿Ya usaste Entrada?</h4>
+        <h4 class="h5 fw-bold mb-2 text-dark">¿Ya usaste SmarTickets?</h4>
         <p class="text-muted mb-4">Solo los usuarios registrados pueden dejar una reseña sobre el servicio. Inicia sesión para compartir tu experiencia con la comunidad.</p>
         <a href="Cuenta.html" class="btn btn-outline-stamp px-4 py-2 fw-bold">
           <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar sesión para opinar
