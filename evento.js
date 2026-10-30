@@ -5,8 +5,9 @@
   // CONSTANTES Y CONFIGURACIÓN
   // ==============================================================
   const EVENTS_ENDPOINT = '/api/events';
-  const TICKET_PRICE_BASE = 100.0; // Precio fijo temporal en MXN
-  const SERVICE_FEE_PERCENT = 0.10; // 10% de cargo por servicio
+  const CHECKOUT_ENDPOINT = '/api/pagos/crear-sesion';
+  const SERVICE_FEE_PERCENT = 0.10; // Debe coincidir con SERVICE_FEE_PERCENT de routes/pagos.js
+  const MAX_TICKETS_PER_ORDER = 10;
   const RESERVATION_DURATION_SEC = 600; // 10 minutos
   const STORAGE_KEY_EXPIRES = 'tick_reserva_expira';
 
@@ -24,6 +25,9 @@
     eventTitle: document.getElementById('ev-event-title'),
     eventDate: document.getElementById('ev-event-date'),
     eventLocation: document.getElementById('ev-event-location'),
+    legendPrice: document.getElementById('ev-legend-price'),
+    ticketBasePrice: document.getElementById('ev-ticket-base-price'),
+    unitPriceLabel: document.getElementById('ev-unit-price-label'),
 
     // Formulario (Columna derecha)
     form: document.getElementById('ev-form-checkout'),
@@ -50,26 +54,20 @@
     termsCheck: document.getElementById('ev-terms-check'),
     btnConfirm: document.getElementById('ev-btn-confirm'),
     confirmHint: document.getElementById('ev-confirm-hint'),
-
-    // Modal de Confirmación
-    modalConfirm: document.getElementById('evModalConfirm'),
-    modalFolio: document.getElementById('ev-modal-folio'),
-    modalEvent: document.getElementById('ev-modal-event'),
-    modalDate: document.getElementById('ev-modal-date'),
-    modalLocation: document.getElementById('ev-modal-location'),
-    modalAttendee: document.getElementById('ev-modal-attendee'),
-    modalQty: document.getElementById('ev-modal-qty'),
-    modalTotal: document.getElementById('ev-modal-total'),
-    modalEmail: document.getElementById('ev-modal-email'),
   };
 
   // Estado local reactivo
   const state = {
-    eventData: null,
+    eventData: null, // solo se llena con un evento REAL de la base de datos
+    unitPrice: 0, // MXN, viene del evento (precioBoleto)
+    maxQuantity: MAX_TICKETS_PER_ORDER,
     quantity: 1,
+    user: null,
+    sessionChecked: false,
     timerInterval: null,
     isExpired: false,
     isConfirmed: false,
+    isSubmitting: false,
   };
 
   // ==============================================================
@@ -107,6 +105,38 @@
     }
     const label = encodeURIComponent(eventName || 'Evento');
     return `https://placehold.co/600x400/00ACAC/ffffff?text=${label}`;
+  }
+
+  // Tu login guarda el token de sesión en localStorage con esta llave
+  const TOKEN_KEY = 'entrada_token';
+
+  function getAuthToken() {
+    try {
+      return window.localStorage.getItem(TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function showBanner(message, type = 'danger') {
+    if (!refs.form) return;
+
+    let banner = document.getElementById('ev-banner');
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.id = 'ev-banner';
+      banner.setAttribute('role', 'alert');
+      refs.form.insertAdjacentElement('beforebegin', banner);
+    }
+
+    if (!message) {
+      banner.className = 'd-none';
+      banner.textContent = '';
+      return;
+    }
+
+    banner.className = `alert alert-${type} small mb-3`;
+    banner.textContent = message;
   }
 
   // ==============================================================
@@ -182,7 +212,7 @@
     if (refs.timerProgress) refs.timerProgress.style.width = '0%';
     if (refs.btnConfirm) refs.btnConfirm.disabled = true;
 
-    // Si el usuario no estaba en confirmación, abrir modal de expiración
+    // Si el usuario no estaba pagando, abrir modal de expiración
     if (!state.isConfirmed && typeof bootstrap !== 'undefined' && refs.modalExpired) {
       const expiredModal = bootstrap.Modal.getOrCreateInstance(refs.modalExpired);
       expiredModal.show();
@@ -190,12 +220,12 @@
   }
 
   // ==============================================================
-  // CÁLCULO REACTIVO DE PRECIOS
+  // CÁLCULO REACTIVO DE PRECIOS (solo informativo: el servidor recalcula todo)
   // ==============================================================
   function updatePricing() {
     const qty = state.quantity;
-    const subtotal = qty * TICKET_PRICE_BASE;
-    const fee = subtotal * SERVICE_FEE_PERCENT;
+    const subtotal = qty * state.unitPrice;
+    const fee = Math.round(subtotal * SERVICE_FEE_PERCENT * 100) / 100;
     const total = subtotal + fee;
 
     if (refs.qtyValue) refs.qtyValue.value = qty;
@@ -206,13 +236,29 @@
     if (refs.btnTotal) refs.btnTotal.textContent = formatMoney(total);
 
     if (refs.qtyMinus) refs.qtyMinus.disabled = qty <= 1;
-    if (refs.qtyPlus) refs.qtyPlus.disabled = qty >= 10;
+    if (refs.qtyPlus) refs.qtyPlus.disabled = qty >= state.maxQuantity;
+  }
+
+  function renderUnitPrice() {
+    const label = formatMoney(state.unitPrice);
+    if (refs.unitPriceLabel) refs.unitPriceLabel.textContent = label;
+    if (refs.ticketBasePrice) refs.ticketBasePrice.textContent = label;
+    if (refs.legendPrice) refs.legendPrice.textContent = label.replace('.00', '');
   }
 
   // ==============================================================
   // VALIDACIÓN DE FORMULARIO EN TIEMPO REAL
   // ==============================================================
+  function setHint(html) {
+    if (refs.confirmHint) refs.confirmHint.innerHTML = html;
+  }
+
   function checkValidity() {
+    if (state.isSubmitting) {
+      if (refs.btnConfirm) refs.btnConfirm.disabled = true;
+      return false;
+    }
+
     if (state.isExpired) {
       if (refs.btnConfirm) refs.btnConfirm.disabled = true;
       return false;
@@ -247,18 +293,35 @@
       isAttendeeValid = attendeeVal.length >= 3;
     }
 
-    const isValid = isNombreValid && isEmailValid && doEmailsMatch && isTelValid && isAttendeeValid && termsAccepted;
+    const formOk = isNombreValid && isEmailValid && doEmailsMatch && isTelValid && isAttendeeValid && termsAccepted;
+
+    // Para pagar de verdad se necesita: sesión iniciada + evento real con boletos + precio
+    const hasUser = !!state.user;
+    const hasRealEvent = !!(state.eventData && state.eventData._id);
+    const hasStock = hasRealEvent && state.maxQuantity >= 1;
+    const hasPrice = state.unitPrice > 0;
+    const canPay = hasUser && hasRealEvent && hasStock && hasPrice;
+
+    const isValid = formOk && canPay;
 
     if (refs.btnConfirm) {
       refs.btnConfirm.disabled = !isValid;
     }
 
-    if (refs.confirmHint) {
-      if (isValid) {
-        refs.confirmHint.innerHTML = '<i class="bi bi-check-circle-fill text-success me-1"></i> Formulario completo. Listo para confirmar tu lugar.';
-      } else {
-        refs.confirmHint.innerHTML = '<i class="bi bi-exclamation-circle me-1"></i> Completa los campos obligatorios y acepta los términos para confirmar.';
-      }
+    if (!hasUser && !state.sessionChecked) {
+      setHint('<i class="bi bi-hourglass-split me-1"></i> Verificando tu sesión...');
+    } else if (!hasUser) {
+      setHint('<i class="bi bi-person-lock me-1"></i> Debes <a href="Cuenta.html">iniciar sesión</a> para comprar boletos.');
+    } else if (hasRealEvent && !hasStock) {
+      setHint('<i class="bi bi-x-circle-fill text-danger me-1"></i> Los boletos de este evento están agotados.');
+    } else if (!hasRealEvent) {
+      setHint('<i class="bi bi-exclamation-circle me-1"></i> Selecciona un evento desde la cartelera para poder comprar.');
+    } else if (!hasPrice) {
+      setHint('<i class="bi bi-exclamation-circle me-1"></i> Este evento no tiene un precio de pago disponible.');
+    } else if (formOk) {
+      setHint('<i class="bi bi-check-circle-fill text-success me-1"></i> Formulario completo. Serás enviado al pago seguro de Stripe.');
+    } else {
+      setHint('<i class="bi bi-exclamation-circle me-1"></i> Completa los campos obligatorios y acepta los términos para continuar.');
     }
 
     return isValid;
@@ -290,6 +353,14 @@
 
       if (matchedEvent) {
         state.eventData = matchedEvent;
+        state.unitPrice = Number(matchedEvent.precioBoleto) || 0;
+
+        const stock = Number(matchedEvent.cantidadBoletos);
+        state.maxQuantity = Number.isFinite(stock)
+          ? Math.max(0, Math.min(MAX_TICKETS_PER_ORDER, stock))
+          : MAX_TICKETS_PER_ORDER;
+        if (state.quantity > state.maxQuantity) state.quantity = Math.max(1, state.maxQuantity);
+
         renderEvent(matchedEvent);
       } else {
         renderFallbackEvent();
@@ -298,12 +369,19 @@
       console.warn('Cargando datos demostrativos:', err);
       renderFallbackEvent();
     }
+
+    renderUnitPrice();
+    updatePricing();
+    checkValidity();
   }
 
   function renderEvent(event) {
     if (refs.eventTitle) refs.eventTitle.textContent = event.nombre || 'Evento de SmarTickets';
     if (refs.eventCategory) {
-      refs.eventCategory.innerHTML = `<i class="bi bi-tag-fill me-1 text-warning"></i> ${event.categoria || 'General'}`;
+      refs.eventCategory.innerHTML = '';
+      const icon = document.createElement('i');
+      icon.className = 'bi bi-tag-fill me-1 text-warning';
+      refs.eventCategory.append(icon, document.createTextNode(` ${event.categoria || 'General'}`));
     }
     if (refs.eventDate) refs.eventDate.textContent = formatDate(event.fechaHora);
     if (refs.eventLocation) refs.eventLocation.textContent = event.ubicacion || 'Recinto por confirmar';
@@ -315,22 +393,111 @@
         refs.heroImg.src = 'assets/slider/slider1.png';
       };
     }
-
-    // Modal data
-    if (refs.modalEvent) refs.modalEvent.textContent = event.nombre || 'Evento';
-    if (refs.modalDate) refs.modalDate.textContent = formatDate(event.fechaHora);
-    if (refs.modalLocation) refs.modalLocation.textContent = event.ubicacion || 'Recinto';
   }
 
+  // Solo para mostrar algo si falla la API. NO se puede pagar con este evento.
   function renderFallbackEvent() {
-    const fallback = {
+    state.eventData = null;
+    state.unitPrice = 0;
+    renderEvent({
       nombre: 'Gran Noche de Concierto en Vivo',
       categoria: 'Música',
       fechaHora: new Date(Date.now() + 86400000 * 5).toISOString(),
       ubicacion: 'Auditorio Principal, Ciudad de México',
       imagen: 'assets/slider/slider1.png',
+    });
+    showBanner('No pudimos cargar el evento. Regresa a la cartelera e inténtalo de nuevo.', 'warning');
+  }
+
+  // ==============================================================
+  // SESIÓN: precargar correo (el boleto se envía al correo de la cuenta)
+  // ==============================================================
+  async function applySessionUser() {
+    try {
+      const response = await fetch('/api/users/me', {
+        headers: { Authorization: `Bearer ${getAuthToken()}` },
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        // Token vencido o inválido: se limpia para no caer en un ciclo de redirecciones
+        try { window.localStorage.removeItem(TOKEN_KEY); } catch { /* ignorar */ }
+        window.location.replace('Cuenta.html');
+        return;
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      state.user = await response.json();
+    } catch (error) {
+      console.error('[Evento] No se pudo verificar la sesión:', error);
+      showBanner('No pudimos verificar tu sesión. Revisa tu conexión e inténtalo de nuevo.', 'warning');
+    } finally {
+      state.sessionChecked = true;
+    }
+
+    if (state.user) {
+      if (refs.inputNombre && !refs.inputNombre.value) refs.inputNombre.value = state.user.nombre || '';
+
+      [refs.inputEmail, refs.inputEmailConfirm].forEach((input) => {
+        if (!input) return;
+        input.value = state.user.correo;
+        input.readOnly = true;
+      });
+    }
+
+    checkValidity();
+  }
+
+  // ==============================================================
+  // PAGO: crea la sesión de Stripe Checkout y redirige
+  // ==============================================================
+  async function startCheckout() {
+    const nombre = (refs.inputNombre?.value || '').trim();
+    const payload = {
+      eventoId: state.eventData._id,
+      cantidad: state.quantity,
+      titular: nombre,
+      asistente: refs.radioOther?.checked ? (refs.inputAsistente?.value || '').trim() : '',
+      telefono: (refs.inputTel?.value || '').trim(),
     };
-    renderEvent(fallback);
+
+    state.isSubmitting = true;
+    showBanner('');
+    if (refs.btnConfirm) refs.btnConfirm.disabled = true;
+    setHint('<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span> Conectando con el pago seguro...');
+
+    try {
+      const response = await fetch(CHECKOUT_ENDPOINT, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${getAuthToken()}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        try { window.localStorage.removeItem(TOKEN_KEY); } catch { /* ignorar */ }
+        window.location.replace('Cuenta.html');
+        return;
+      }
+
+      if (!response.ok || !data.url) {
+        throw new Error(data.message || 'No se pudo iniciar el pago. Inténtalo de nuevo.');
+      }
+
+      // Todo bien: se detiene el temporizador y se manda a Stripe
+      state.isConfirmed = true;
+      clearInterval(state.timerInterval);
+      sessionStorage.removeItem(STORAGE_KEY_EXPIRES);
+      window.location.href = data.url;
+    } catch (error) {
+      console.error('[Evento] Error al iniciar el pago:', error);
+      showBanner(error.message || 'No se pudo iniciar el pago. Inténtalo de nuevo.', 'danger');
+      state.isSubmitting = false;
+      checkValidity();
+    }
   }
 
   // ==============================================================
@@ -346,7 +513,7 @@
     });
 
     refs.qtyPlus?.addEventListener('click', () => {
-      if (state.quantity < 10) {
+      if (state.quantity < state.maxQuantity) {
         state.quantity += 1;
         updatePricing();
       }
@@ -383,45 +550,23 @@
       elem?.addEventListener('change', checkValidity);
     });
 
-    // Enviar formulario (Confirmar Compra)
+    // Enviar formulario (Pagar)
     refs.form?.addEventListener('submit', (e) => {
       e.preventDefault();
+
+      if (state.isSubmitting) return;
+
+      if (!state.user) {
+        window.location.href = 'Cuenta.html';
+        return;
+      }
 
       if (!checkValidity()) {
         refs.form.classList.add('was-validated');
         return;
       }
 
-      // Detener temporizador y marcar como confirmado
-      state.isConfirmed = true;
-      clearInterval(state.timerInterval);
-      sessionStorage.removeItem(STORAGE_KEY_EXPIRES);
-
-      // Generar folio único aleatorio
-      const folioRandom = `#TK-${Math.floor(10000 + Math.random() * 90000)}`;
-
-      // Poblar modal de confirmación
-      if (refs.modalFolio) refs.modalFolio.textContent = folioRandom;
-
-      const compradorNombre = (refs.inputNombre?.value || '').trim();
-      let attendeeFinal = compradorNombre;
-      if (refs.radioOther?.checked) {
-        const otroNombre = (refs.inputAsistente?.value || '').trim();
-        attendeeFinal = `${otroNombre} (Comprado por: ${compradorNombre})`;
-      }
-
-      if (refs.modalAttendee) refs.modalAttendee.textContent = attendeeFinal;
-      if (refs.modalQty) refs.modalQty.textContent = `${state.quantity} boleto(s)`;
-      if (refs.modalEmail) refs.modalEmail.textContent = (refs.inputEmail?.value || '').trim();
-
-      const totalCalculado = state.quantity * TICKET_PRICE_BASE * (1 + SERVICE_FEE_PERCENT);
-      if (refs.modalTotal) refs.modalTotal.textContent = formatMoney(totalCalculado);
-
-      // Desplegar modal de éxito
-      if (typeof bootstrap !== 'undefined' && refs.modalConfirm) {
-        const confirmModal = bootstrap.Modal.getOrCreateInstance(refs.modalConfirm);
-        confirmModal.show();
-      }
+      startCheckout();
     });
   }
 
@@ -429,10 +574,24 @@
   // INICIALIZACIÓN
   // ==============================================================
   document.addEventListener('DOMContentLoaded', () => {
+    // Comprar exige sesión iniciada: sin token se manda a la página de cuenta
+    if (!getAuthToken()) {
+      window.location.replace('Cuenta.html');
+      return;
+    }
+
     initTimer();
     updatePricing();
     setupEventListeners();
+
+    if (new URLSearchParams(window.location.search).get('pago') === 'cancelado') {
+      showBanner('Cancelaste el pago. No se hizo ningún cargo; puedes intentarlo de nuevo cuando quieras.', 'info');
+    }
+
     loadEventDetails();
     checkValidity();
+
+    // Verifica la sesión con el servidor y precarga tus datos
+    applySessionUser();
   });
 })();

@@ -5,6 +5,7 @@ const router = express.Router();
 const Event = require('../models/Event');
 const User = require('../models/User');
 const { enviarCodigoVerificacion } = require('../config/mailer');
+const { crearToken, requireAuth } = require('../config/auth');
 
 // Cuánto dura vivo el código antes de caducar
 const CODIGO_VIGENCIA_MS = 15 * 60 * 1000; // 15 minutos
@@ -279,8 +280,8 @@ router.post('/api/users/login', loginRateLimit, async (req, res) => {
       });
     }
 
-    // Token simple stateless para el sprint
-    const token = crypto.randomBytes(32).toString('hex');
+    // Token firmado: el servidor puede comprobar que es auténtico (ver config/auth.js)
+    const token = crearToken(user._id);
 
     return res.status(200).json({
       message: 'Inicio de sesión exitoso.',
@@ -296,6 +297,16 @@ router.post('/api/users/login', loginRateLimit, async (req, res) => {
       message: 'No se pudo iniciar sesión. Inténtalo de nuevo más tarde.',
     });
   }
+});
+
+// @route   GET /api/users/me
+// @desc    Devuelve los datos del usuario con sesión iniciada (valida el token)
+router.get('/api/users/me', requireAuth, (req, res) => {
+  return res.status(200).json({
+    _id: req.user._id,
+    nombre: req.user.nombre,
+    correo: req.user.correo,
+  });
 });
 
 // @route   GET /seed

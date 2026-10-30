@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SmarTickets — Compra de Boletos</title>
-  <meta name="description" content="Reserva tus boletos de forma segura y rápida en SmarTickets.">
+  <title>Entrada — Compra de Boletos</title>
+  <meta name="description" content="Reserva tus boletos de forma segura y rápida en Entrada.">
 
   <!-- Bootstrap 5.3.3 & Icons -->
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -285,7 +285,7 @@
   <nav class="navbar navbar-expand-lg navbar-light bg-paper sticky-top shadow-sm">
     <div class="container">
       <a class="navbar-brand brand-logo" href="index.html#inicio">
-        <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
+        <i class="bi bi-ticket-perforated-fill"></i> Entrada
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#evNavMenu" aria-controls="evNavMenu" aria-expanded="false" aria-label="Abrir menú">
         <span class="navbar-toggler-icon"></span>
@@ -299,7 +299,10 @@
           <li class="nav-item"><a class="nav-link" href="index.html#quienes-somos">Quiénes somos</a></li>
           <li class="nav-item"><a class="nav-link" href="index.html#contacto">Contacto</a></li>
         </ul>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <span data-auth-slot data-auth-size="sm" style="display:contents">
+            <a href="Cuenta.html" class="btn btn-stamp btn-sm"><i class="bi bi-box-arrow-in-right me-1"></i>Acceder</a>
+          </span>
           <a href="index.html#comprador" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
             <i class="bi bi-arrow-left me-1"></i> Cartelera
           </a>
@@ -402,7 +405,7 @@
                 </div>
 
                 <div class="d-flex justify-content-around align-items-center py-2 text-muted" style="font-size: 0.76rem;">
-                  <span><span class="d-inline-block rounded-circle me-1" style="width: 8px; height: 8px; background: #2563eb;"></span><strong class="text-primary">General A</strong> ($100 MXN)</span>
+                  <span><span class="d-inline-block rounded-circle me-1" style="width: 8px; height: 8px; background: #2563eb;"></span><strong class="text-primary">General A</strong> (<span id="ev-legend-price">$100 MXN</span>)</span>
                   <span><span class="d-inline-block rounded-circle me-1" style="width: 8px; height: 8px; background: #64748b;"></span>Escenario</span>
                   <span><i class="bi bi-person-walking text-muted me-1"></i>De pie</span>
                 </div>
@@ -427,7 +430,7 @@
                   </div>
                   <div class="text-end">
                     <span class="text-muted d-block" style="font-size: 0.7rem;">PRECIO BASE</span>
-                    <span class="fw-bold text-dark">$100.00 MXN</span>
+                    <span class="fw-bold text-dark" id="ev-ticket-base-price">$100.00 MXN</span>
                   </div>
                 </div>
 
@@ -465,7 +468,7 @@
                     <div>
                       <span class="badge bg-primary px-2 py-1 mb-1">Zona General A</span>
                       <h3 class="h5 fw-bold text-dark mb-0">Selección de Boletos</h3>
-                      <span class="text-muted small">$100.00 MXN por boleto</span>
+                      <span class="text-muted small"><span id="ev-unit-price-label">$100.00 MXN</span> por boleto</span>
                     </div>
 
                     <div class="d-flex align-items-center gap-3">
@@ -621,12 +624,10 @@
 
                     <!-- Métodos de pago visuales -->
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                      <span class="small text-muted" style="font-size: 0.78rem;">Métodos procesados:</span>
+                      <span class="small text-muted" style="font-size: 0.78rem;">Pagarás en el sitio seguro de Stripe:</span>
                       <div class="d-flex flex-wrap gap-1">
-                        <span class="ev-pay-badge"><i class="bi bi-credit-card-2-front text-primary"></i> Visa / MC</span>
-                        <span class="ev-pay-badge"><i class="bi bi-wallet2 text-info"></i> Mercado Pago</span>
-                        <span class="ev-pay-badge"><i class="bi bi-bank text-success"></i> SPEI</span>
-                        <span class="ev-pay-badge"><i class="bi bi-shop text-danger"></i> OXXO Pay</span>
+                        <span class="ev-pay-badge"><i class="bi bi-credit-card-2-front text-primary"></i> Visa / MC / Amex</span>
+                        <span class="ev-pay-badge"><i class="bi bi-lock-fill text-success"></i> Pago seguro con Stripe</span>
                       </div>
                     </div>
 
@@ -636,7 +637,7 @@
                       id="ev-btn-confirm"
                       class="btn btn-stage w-100 py-3 fw-bold fs-5 rounded-3 shadow-sm"
                       disabled>
-                      <i class="bi bi-shield-lock-fill me-2"></i> Confirmar Reserva (<span id="ev-btn-total">$110.00 MXN</span>)
+                      <i class="bi bi-shield-lock-fill me-2"></i> Pagar con tarjeta (<span id="ev-btn-total">$110.00 MXN</span>)
                     </button>
                     <span id="ev-confirm-hint" class="small text-muted d-block text-center mt-2">
                       <i class="bi bi-exclamation-circle me-1"></i> Completa los campos obligatorios y acepta los términos para confirmar.
@@ -717,7 +718,7 @@
                       </h3>
                       <div id="collapseTerms" class="accordion-collapse collapse" aria-labelledby="headingTerms" data-bs-parent="#evAccordionLegales">
                         <div class="accordion-body small text-muted bg-light py-2 px-3">
-                          Cada boleto cuenta con código QR único válido para 1 acceso. En caso de reprogramación del evento, los boletos conservan su validez para la nueva fecha fijada. Esta versión opera en modalidad de reserva simulada.
+                          Cada boleto cuenta con código QR único válido para 1 acceso. En caso de reprogramación del evento, los boletos conservan su validez para la nueva fecha fijada. El pago se procesa de forma segura a través de Stripe y tus boletos con código QR se envían al correo de tu cuenta.
                         </div>
                       </div>
                     </div>
@@ -741,7 +742,7 @@
       <div class="row g-4">
         <div class="col-lg-5">
           <a class="navbar-brand brand-logo text-paper fs-3" href="index.html#inicio">
-            <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
+            <i class="bi bi-ticket-perforated-fill"></i> Entrada
           </a>
           <p class="text-paper-muted mt-3 pe-lg-4">
             La plataforma donde compradores encuentran su próximo evento y organizadores lo hacen posible. Boletos 100% digitales y seguros.
@@ -779,7 +780,7 @@
       <hr class="footer-divider">
 
       <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-        <p class="mb-0 text-paper-muted">© 2026 SmarTickets. Todos los derechos reservados.</p>
+        <p class="mb-0 text-paper-muted">© 2026 Entrada. Todos los derechos reservados.</p>
         <div class="d-flex gap-3">
           <a href="#" class="text-paper-muted small">Términos y condiciones</a>
           <a href="#" class="text-paper-muted small">Aviso de privacidad</a>
@@ -787,104 +788,6 @@
       </div>
     </div>
   </footer>
-
-  <!-- ============ MODAL: CONFIRMACIÓN DE RESERVA EXITOSA ============ -->
-  <div class="modal fade" id="evModalConfirm" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="evModalConfirmLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
-        
-        <!-- Cabecera de éxito con gradiente verde oscuro -->
-        <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, #065f46 0%, #047857 100%);">
-          <div class="mb-2">
-            <i class="bi bi-patch-check-fill fs-1 text-warning"></i>
-          </div>
-          <h2 class="h3 fw-bold mb-1" id="evModalConfirmLabel" style="font-family: 'Righteous', cursive, sans-serif;">
-            ¡Lugar Reservado con Éxito!
-          </h2>
-          <p class="mb-0 text-white-50 small">
-            Tu reserva ha sido procesada correctamente en la plataforma SmarTickets.
-          </p>
-        </div>
-
-        <!-- Cuerpo con boleto digital emitido -->
-        <div class="modal-body p-4 bg-light">
-          <div class="card border-0 shadow-sm p-4 rounded-4 bg-white mb-3">
-            <div class="d-flex flex-wrap justify-content-between align-items-center border-bottom pb-3 mb-3 gap-2">
-              <div>
-                <span class="text-muted small d-block">FOLIO DE RESERVA</span>
-                <span class="h5 fw-bold text-dark font-monospace mb-0" id="ev-modal-folio">#TK-84912</span>
-              </div>
-              <span class="badge bg-success-subtle text-success px-3 py-2 rounded-pill fw-semibold">
-                <i class="bi bi-check2-circle me-1"></i> Estado: Confirmado
-              </span>
-            </div>
-
-            <div class="row g-3">
-              <div class="col-md-7">
-                <h4 class="h5 fw-bold text-dark mb-1" id="ev-modal-event">Cargando evento...</h4>
-                <div class="text-muted small mb-3">
-                  <div><i class="bi bi-calendar3 me-1 text-danger"></i> <span id="ev-modal-date">-</span></div>
-                  <div><i class="bi bi-geo-alt me-1 text-danger"></i> <span id="ev-modal-location">-</span></div>
-                </div>
-
-                <div class="p-3 bg-light rounded-3 mb-2 small">
-                  <div class="row g-2">
-                    <div class="col-6">
-                      <span class="text-muted d-block">TITULAR / ASISTENTE:</span>
-                      <strong class="text-dark" id="ev-modal-attendee">-</strong>
-                    </div>
-                    <div class="col-6">
-                      <span class="text-muted d-block">ZONA ASIGNADA:</span>
-                      <strong class="text-primary">GENERAL A (De pie)</strong>
-                    </div>
-                    <div class="col-6">
-                      <span class="text-muted d-block">CANTIDAD:</span>
-                      <strong class="text-dark" id="ev-modal-qty">1 boleto(s)</strong>
-                    </div>
-                    <div class="col-6">
-                      <span class="text-muted d-block">TOTAL PAGADO:</span>
-                      <strong class="text-dark fs-6" id="ev-modal-total">$110.00 MXN</strong>
-                    </div>
-                  </div>
-                </div>
-
-                <p class="text-muted small mb-0">
-                  <i class="bi bi-envelope-check text-success me-1"></i> Enlace digital enviado a: <strong id="ev-modal-email">-</strong>
-                </p>
-              </div>
-
-              <div class="col-md-5 d-flex flex-column align-items-center justify-content-center text-center border-start-md ps-md-4 pt-3 pt-md-0">
-                <div class="p-2 border rounded-3 bg-white shadow-sm mb-2">
-                  <i class="bi bi-qr-code text-dark" style="font-size: 5rem;"></i>
-                </div>
-                <span class="badge bg-dark text-white rounded-pill px-3 py-1 mb-1 font-monospace" style="font-size: 0.7rem;">ACCESO DIGITAL</span>
-                <span class="text-muted" style="font-size: 0.72rem;">Válido en la entrada del recinto</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Nota de simulación -->
-          <div class="alert alert-warning d-flex align-items-center gap-2 mb-0 py-2 px-3 small border-0" role="alert">
-            <i class="bi bi-info-circle-fill text-warning fs-5"></i>
-            <div>
-              <strong>Demostración de reserva:</strong> Esta es una reserva simulada. No se ha aplicado ningún cargo real.
-            </div>
-          </div>
-        </div>
-
-        <!-- Pie de modal con acciones -->
-        <div class="modal-footer bg-white border-top p-3 d-flex flex-wrap justify-content-between gap-2">
-          <button type="button" class="btn btn-outline-secondary" onclick="window.print()">
-            <i class="bi bi-printer me-1"></i> Imprimir comprobante
-          </button>
-          <a href="index.html#comprador" class="btn btn-stage px-4">
-            <i class="bi bi-arrow-left-circle me-1"></i> Volver a la cartelera
-          </a>
-        </div>
-
-      </div>
-    </div>
-  </div>
 
   <!-- ============ MODAL: TIEMPO EXPIRADO ============ -->
   <div class="modal fade" id="evModalExpired" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="evModalExpiredLabel" aria-hidden="true">
@@ -909,7 +812,8 @@
   <!-- Bootstrap 5.3.3 JS Bundle -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-  <!-- Lógica de la página (se crea en Fase 5) -->
+  <!-- Lógica de la página -->
+  <script src="auth-nav.js"></script>
   <script src="evento.js"></script>
 </body>
 </html>

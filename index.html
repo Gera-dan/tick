@@ -59,9 +59,11 @@
           <li class="nav-item"><a class="nav-link" href="#contacto">Contacto</a></li>
         </ul>
         <div class="d-flex flex-column flex-lg-row gap-2">
-          <a href="Cuenta.html" id="navLoginBtn" class="btn btn-stamp">
-            <i class="bi bi-box-arrow-in-right me-1"></i>Acceder
-          </a>
+          <span data-auth-slot style="display:contents">
+            <a href="Cuenta.html" id="navLoginBtn" class="btn btn-stamp">
+              <i class="bi bi-box-arrow-in-right me-1"></i>Acceder
+            </a>
+          </span>
           <a href="#comprador" class="btn btn-outline-stamp">Comprar boletos</a>
           <a href="crear-evento.html" class="btn btn-stage">
             <i class="bi bi-plus-circle me-1"></i>Publicar mi evento
@@ -671,6 +673,7 @@
     })();
   </script>
 
+  <script src="auth-nav.js"></script>
   <script src="main.js"></script>
   <!-- BOTÓN FLOTANTE DE WHATSAPP -->
  <a href="https://wa.me/5217711310760?text=Hola,%20me%20interesa%20obtener%20más%20información%20sobre%20los%20eventos%20y%20boletos%20en%20Smartickets." 
