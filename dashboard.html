@@ -132,6 +132,11 @@
         </ul>
 
         <div class="d-flex align-items-center gap-3">
+          <!-- BOTÓN PUBLICAR EVENTO (Directo en el dashboard con sesión activa) -->
+          <a href="crear-evento.html" class="btn btn-stage btn-sm d-none d-lg-inline-flex align-items-center">
+            <i class="bi bi-plus-circle me-1"></i> Publicar mi evento
+          </a>
+
           <!-- Info del usuario -->
           <div class="d-flex align-items-center gap-2">
             <div class="user-avatar" id="userAvatarInitial" aria-hidden="true">?</div>
@@ -160,11 +165,16 @@
           <h1>¡Hola, <span id="heroUserName">amigo</span>!</h1>
           <p>
             Bienvenido a tu panel de <strong>SmarTickets</strong>. Aquí puedes explorar los
-            próximos eventos disponibles y adquirir tus boletos sin salir de tu cuenta.
+            próximos eventos disponibles, adquirir tus boletos o publicar tus propias funciones.
           </p>
-          <a href="#proximos-eventos" class="btn btn-stamp btn-lg mt-2">
-            <i class="bi bi-calendar-event me-2"></i>Ver próximos eventos
-          </a>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <a href="#proximos-eventos" class="btn btn-stamp btn-lg">
+              <i class="bi bi-calendar-event me-2"></i>Ver próximos eventos
+            </a>
+            <a href="crear-evento.html" class="btn btn-outline-light btn-lg">
+              <i class="bi bi-plus-circle me-2"></i>Publicar evento
+            </a>
+          </div>
         </div>
         <div class="col-lg-4 text-center">
           <i class="bi bi-ticket-perforated-fill" style="font-size:8rem; opacity:0.15;"></i>
@@ -203,7 +213,7 @@
         </p>
       </div>
 
-      <!-- Buscador (Movido desde index.html para que el usuario también busque aquí) -->
+      <!-- Buscador -->
       <div class="search-bar mb-5">
         <div class="input-group input-group-lg">
           <span class="input-group-text" id="searchLabel"><i class="bi bi-search"></i></span>
@@ -223,18 +233,12 @@
       <!-- Alerta de error al cargar eventos -->
       <div id="eventsAlert" class="alert alert-danger d-none" role="alert"></div>
 
-      <!-- Grid de eventos (se rellena dinámicamente) -->
+      <!-- Grid de eventos -->
       <div id="eventsGrid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
         <!-- Skeletons visibles mientras carga -->
-        <div class="col skeleton-wrapper">
-          <div class="skeleton skeleton-card"></div>
-        </div>
-        <div class="col skeleton-wrapper">
-          <div class="skeleton skeleton-card"></div>
-        </div>
-        <div class="col skeleton-wrapper">
-          <div class="skeleton skeleton-card"></div>
-        </div>
+        <div class="col skeleton-wrapper"><div class="skeleton skeleton-card"></div></div>
+        <div class="col skeleton-wrapper"><div class="skeleton skeleton-card"></div></div>
+        <div class="col skeleton-wrapper"><div class="skeleton skeleton-card"></div></div>
       </div>
 
       <!-- Estado vacío -->
@@ -245,7 +249,7 @@
     </div>
   </section>
 
-  <!-- ============ RESEÑAS DE LA COMUNIDAD (Solo visibles con sesión) ============ -->
+  <!-- ============ RESEÑAS DE LA COMUNIDAD ============ -->
   <section id="resenas-comunidad" class="section bg-paper" style="border-top: 1px dashed #e2e8f0;">
     <div class="container py-4">
       <div class="text-center mb-5">
@@ -277,7 +281,7 @@
         </div>
       </div>
 
-      <!-- Contenedor dinámico para todas las reseñas (buenas y malas) -->
+      <!-- Contenedor dinámico para todas las reseñas -->
       <div id="reviewsGrid" class="row g-4"></div>
     </div>
   </section>
@@ -321,7 +325,7 @@
     <div class="container py-5">
       <div class="row g-4">
         <div class="col-lg-4">
-          <a class="navbar-brand brand-logo text-paper" href="index.html">
+          <a class="navbar-brand brand-logo text-paper" href="dashboard.html">
             <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
           </a>
           <p class="text-paper-muted mt-3">
