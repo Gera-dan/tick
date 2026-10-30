@@ -21,6 +21,25 @@
     events: [],
   };
 
+  // Tu login guarda el token de sesión en localStorage con esta llave
+  const TOKEN_KEY = 'entrada_token';
+  const LOGIN_PAGE = 'Cuenta.html';
+
+  function isLoggedIn() {
+    try {
+      return Boolean(window.localStorage.getItem(TOKEN_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  // Si no hay sesión, manda a iniciar sesión y devuelve false
+  function requireLogin() {
+    if (isLoggedIn()) return true;
+    window.location.href = LOGIN_PAGE;
+    return false;
+  }
+
   function normalizeText(value) {
     return typeof value === 'string' ? value.trim() : '';
   }
@@ -194,6 +213,8 @@
 
     // Redirige al checkout pasando el ID del evento
     buyButton.addEventListener('click', () => {
+      if (!requireLogin()) return;
+
       const eventId = eventData?._id;
       if (eventId) {
         window.location.href = `evento.html?id=${encodeURIComponent(eventId)}`;
@@ -324,6 +345,8 @@
 
     if (!refs.createEventForm) return;
 
+    if (!requireLogin()) return;
+
     showFormAlert('', 'success');
 
     if (!refs.createEventForm.checkValidity()) {
@@ -392,6 +415,24 @@
     refs.categoryFilter?.addEventListener('change', applyFilters);
     refs.searchBtn?.addEventListener('click', applyFilters);
     refs.createEventForm?.addEventListener('submit', submitEventForm);
+
+    // "Publicar mi evento" / "Crear mi evento": sin sesión van a iniciar sesión
+    document.querySelectorAll('a[href="crear-evento.html"]').forEach((link) => {
+      link.addEventListener('click', (clickEvent) => {
+        if (!isLoggedIn()) {
+          clickEvent.preventDefault();
+          window.location.href = LOGIN_PAGE;
+        }
+      });
+    });
+
+    // El modal "Publicar evento" solo se abre con sesión iniciada
+    document.getElementById('modalCrearEvento')?.addEventListener('show.bs.modal', (modalEvent) => {
+      if (!isLoggedIn()) {
+        modalEvent.preventDefault();
+        window.location.href = LOGIN_PAGE;
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
