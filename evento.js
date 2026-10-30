@@ -376,7 +376,7 @@
   }
 
   function renderEvent(event) {
-    if (refs.eventTitle) refs.eventTitle.textContent = event.nombre || 'Evento de Entrada';
+    if (refs.eventTitle) refs.eventTitle.textContent = event.nombre || 'Evento de SmarTickets';
     if (refs.eventCategory) {
       refs.eventCategory.innerHTML = '';
       const icon = document.createElement('i');

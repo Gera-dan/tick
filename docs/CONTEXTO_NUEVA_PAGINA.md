@@ -1,5 +1,5 @@
 ﻿# CONTEXTO_NUEVA_PAGINA.md
-> Documento de referencia para agregar una página nueva al proyecto **tick / Entrada**  
+> Documento de referencia para agregar una página nueva al proyecto **tick / SmarTickets**  
 > Generado: 2026-10-07 | Rama: `Daniel`
 
 ---
@@ -341,7 +341,7 @@ Paso 8  — Verificar la lista de aceptación (Sección 12) antes de dar por ter
 ### La nueva página funciona correctamente si:
 - [ ] Se ve bien en escritorio (>=992px) y móvil (<576px)
 - [ ] Usa las variables CSS de `custom.css` sin modificar ese archivo
-- [ ] El navbar muestra "Entrada" con `bi-ticket-perforated-fill` y enlaza de vuelta al inicio
+- [ ] El navbar muestra "SmarTickets" con `bi-ticket-perforated-fill` y enlaza de vuelta al inicio
 - [ ] El footer aparece con los datos de contacto correctos
 - [ ] Todos los IDs y clases propias tienen prefijo único
 - [ ] No hay `console.error` ni `console.warn` en la consola del navegador
