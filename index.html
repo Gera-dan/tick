@@ -335,7 +335,69 @@
     </section>
 
   <div class="tear-divider tear-divider--to-paper" aria-hidden="true"></div>
+<!-- ============ SECCIÓN DE RESEÑAS DEL SERVICIO ============ -->
+  <section id="resenas" class="section bg-paper py-5">
+    <div class="container py-4">
+      <div class="row text-center mb-5">
+        <div class="col-lg-8 mx-auto">
+          <h2 class="display-6 fw-bold mb-3 text-dark">Lo que dicen nuestros usuarios</h2>
+          <p class="lead text-muted">
+            Conoce la experiencia de quienes ya compraron o vendieron sus boletos de forma segura con Entrada.
+          </p>
+        </div>
+      </div>
+      
+      <!-- Grid de Reseñas (Siempre visibles para todos) -->
+      <div class="row g-4 mb-5">
+        <div class="col-md-4">
+          <div class="card h-100 border-0 shadow-sm p-3 rounded-4 bg-white">
+            <div class="card-body">
+              <div class="d-flex text-warning mb-2 fs-5">
+                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+              </div>
+              <p class="card-text text-muted">"Súper rápido y seguro. Pude comprar mis boletos para el teatro sin hacer filas y el código QR funcionó perfecto en la entrada."</p>
+              <div class="fw-bold mt-3 text-dark">- Ana Gómez</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 border-0 shadow-sm p-3 rounded-4 bg-white">
+            <div class="card-body">
+              <div class="d-flex text-warning mb-2 fs-5">
+                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-half"></i>
+              </div>
+              <p class="card-text text-muted">"Como organizador, publicar mi evento fue súper intuitivo. Me ahorró muchísimos problemas de logística."</p>
+              <div class="fw-bold mt-3 text-dark">- Carlos R.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 border-0 shadow-sm p-3 rounded-4 bg-white">
+            <div class="card-body">
+              <div class="d-flex text-warning mb-2 fs-5">
+                <i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i><i class="bi bi-star-fill"></i>
+              </div>
+              <p class="card-text text-muted">"La plataforma es muy limpia y no me cobraron comisiones ocultas al momento de pagar. ¡La recomiendo!"</p>
+              <div class="fw-bold mt-3 text-dark">- Sofía M.</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
+      <!-- Contenedor Dinámico para DEJAR UNA RESEÑA -->
+      <div class="row justify-content-center">
+        <div class="col-md-8">
+          <div id="review-action-container" class="card border border-secondary p-4 rounded-4 text-center shadow-sm" style="background-color: rgba(0, 172, 172, 0.05);">
+            <!-- El contenido de esta caja cambiará vía JavaScript según la sesión -->
+            <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="tear-divider tear-divider--to-ink" aria-hidden="true"></div>
+  <!-- ============ FIN SECCIÓN DE RESEÑAS ============ -->
+   
   <!-- SECCIÓN DE CONTACTO INTERACTIVO (EMAILJS) -->
     <section id="contacto" class="section-ticket bg-ink text-paper py-5">
       <div class="container py-4">
@@ -375,6 +437,7 @@
         </div>
       </div>
     </section>
+    
 
   <div class="tear-divider tear-divider--to-ink" aria-hidden="true"></div>
   <!-- ============ FOOTER ============ -->

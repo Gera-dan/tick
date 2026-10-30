@@ -426,3 +426,53 @@
   }
 });
 })();
+// ==========================================
+// MÓDULO DE RESEÑAS (Página Principal)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+  const reviewContainer = document.getElementById('review-action-container');
+  
+  if (reviewContainer) {
+    const token = localStorage.getItem('entrada_token');
+    const nombre = localStorage.getItem('entrada_nombre') || 'Usuario';
+
+    if (token) {
+      // 1. EL USUARIO TIENE SESIÓN: Mostrar el formulario para opinar
+      reviewContainer.innerHTML = `
+        <h4 class="h5 fw-bold mb-3 text-dark">¡Hola ${nombre}! Déjanos tu opinión</h4>
+        <p class="text-muted small mb-4">¿Cómo calificarías tu experiencia usando la plataforma de Entrada?</p>
+        <form id="form-resena" class="text-start">
+          <div class="mb-3 d-flex justify-content-center gap-2 text-warning fs-3" style="cursor: pointer;">
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star"></i>
+          </div>
+          <div class="mb-3">
+            <textarea class="form-control border-secondary" rows="3" placeholder="Escribe tu reseña sobre nuestro servicio..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-stage w-100 py-2 fw-bold">Publicar reseña</button>
+        </form>
+      `;
+
+      // Simulación del envío de la reseña
+      const formResena = document.getElementById('form-resena');
+      formResena.addEventListener('submit', (e) => {
+        e.preventDefault();
+        alert('¡Gracias por tu reseña! Ha sido enviada y pronto aparecerá en la plataforma.');
+        formResena.reset();
+      });
+
+    } else {
+      // 2. EL USUARIO NO TIENE SESIÓN: Bloquear y pedir Login
+      reviewContainer.innerHTML = `
+        <h4 class="h5 fw-bold mb-2 text-dark">¿Ya usaste Entrada?</h4>
+        <p class="text-muted mb-4">Solo los usuarios registrados pueden dejar una reseña sobre el servicio. Inicia sesión para compartir tu experiencia con la comunidad.</p>
+        <a href="Cuenta.html" class="btn btn-outline-stamp px-4 py-2 fw-bold">
+          <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar sesión para opinar
+        </a>
+      `;
+    }
+  }
+});
