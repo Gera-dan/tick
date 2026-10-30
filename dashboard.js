@@ -185,6 +185,18 @@
     buyIcon.className = 'bi bi-cart-plus me-1';
     buyButton.append(buyIcon, document.createTextNode('Comprar'));
 
+    // --- INICIO VALIDACIÓN DE COMPRA CON SESIÓN ---
+    buyButton.addEventListener('click', () => {
+      const tokenActivo = localStorage.getItem('entrada_token');
+      if (!tokenActivo) {
+        alert('Debes iniciar sesión o registrarte para poder reservar y comprar boletos.');
+        window.location.href = 'Cuenta.html';
+      } else {
+        window.location.href = `evento.html?id=${eventData._id || 'demo'}`;
+      }
+    });
+    // --- FIN VALIDACIÓN DE COMPRA ---
+
     footer.append(price, buyButton);
     body.appendChild(footer);
 
@@ -267,5 +279,58 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', loadEvents);
+  // --- INICIO LÓGICA DEL BUSCADOR ---
+  function inicializarFiltros() {
+    const searchBtn = document.getElementById('searchBtn');
+    const searchInput = document.getElementById('searchInput');
+    const categoryFilter = document.getElementById('categoryFilter');
+    const grid = document.getElementById('eventsGrid');
+    const emptyState = document.getElementById('emptyState');
+
+    if (!searchBtn || !searchInput || !categoryFilter || !grid) return;
+
+    const filtrarTarjetas = () => {
+      const termino = searchInput.value.toLowerCase().trim();
+      const categoria = categoryFilter.value.toLowerCase();
+      
+      const tarjetas = grid.querySelectorAll('.col:not(.skeleton-wrapper)');
+      let visibles = 0;
+
+      tarjetas.forEach(tarjeta => {
+        const texto = tarjeta.textContent.toLowerCase();
+        
+        const coincideTexto = texto.includes(termino);
+        const coincideCategoria = categoria === 'todas' || texto.includes(categoria);
+
+        if (coincideTexto && coincideCategoria) {
+          tarjeta.style.display = '';
+          visibles++;
+        } else {
+          tarjeta.style.display = 'none';
+        }
+      });
+
+      if (emptyState) {
+        if (visibles === 0 && tarjetas.length > 0) {
+          emptyState.classList.remove('d-none');
+        } else {
+          emptyState.classList.add('d-none');
+        }
+      }
+    };
+
+    searchBtn.addEventListener('click', filtrarTarjetas);
+    categoryFilter.addEventListener('change', filtrarTarjetas);
+    searchInput.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') filtrarTarjetas();
+    });
+    searchInput.addEventListener('input', filtrarTarjetas);
+  }
+  // --- FIN LÓGICA DEL BUSCADOR ---
+
+  // Ejecutamos los filtros después de que los eventos hayan cargado
+  document.addEventListener('DOMContentLoaded', () => {
+    loadEvents().then(() => inicializarFiltros());
+  });
+
 })();
