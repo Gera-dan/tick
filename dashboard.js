@@ -328,9 +328,80 @@
   }
   // --- FIN LÓGICA DEL BUSCADOR ---
 
-  // Ejecutamos los filtros después de que los eventos hayan cargado
+  // --- INICIO LÓGICA DE RESEÑAS DE LA COMUNIDAD ---
+  function inicializarResenas() {
+    const reviewsGrid = document.getElementById('reviewsGrid');
+    const formResena = document.getElementById('form-resena-dashboard');
+    
+    if (!reviewsGrid || !formResena) return;
+
+    // Base de datos simulada con reseñas transparentes (buenas y malas)
+    const resenas = [
+      { nombre: 'Ana Gómez', estrellas: 5, texto: 'Súper rápido y seguro. Pude comprar mis boletos sin hacer filas y todo salió a la perfección.' },
+      { nombre: 'Carlos R.', estrellas: 4.5, texto: 'Como organizador, publicar mi evento fue súper intuitivo y muy ágil.' },
+      { nombre: 'Luis F.', estrellas: 3, texto: 'La página es buena, pero me costó un poco encontrar el botón de contacto.' },
+      { nombre: 'Sofía M.', estrellas: 5, texto: 'La plataforma es muy limpia y no me cobraron comisiones ocultas. Recomendado.' },
+      { nombre: 'Marta P.', estrellas: 2, texto: 'Se me fue el internet justo en el checkout y la página no guardó mi carrito.' }
+    ];
+
+    const renderEstrellas = (calificacion) => {
+      let html = '';
+      for(let i = 1; i <= 5; i++) {
+        if (i <= calificacion) html += '<i class="bi bi-star-fill"></i>';
+        else if (i - 0.5 === calificacion) html += '<i class="bi bi-star-half"></i>';
+        else html += '<i class="bi bi-star"></i>';
+      }
+      return html;
+    };
+
+    const mostrarResenas = () => {
+      reviewsGrid.innerHTML = '';
+      resenas.forEach(res => {
+        const div = document.createElement('div');
+        div.className = 'col-md-4';
+        div.innerHTML = `
+          <div class="card h-100 border-0 shadow-sm p-3 rounded-4 bg-white">
+            <div class="card-body">
+              <div class="d-flex text-warning mb-2 fs-5">
+                ${renderEstrellas(res.estrellas)}
+              </div>
+              <p class="card-text text-muted">"${res.texto}"</p>
+              <div class="fw-bold mt-3 text-dark">- ${res.nombre}</div>
+            </div>
+          </div>
+        `;
+        reviewsGrid.appendChild(div);
+      });
+    };
+
+    mostrarResenas();
+
+    // Capturar el envío de la nueva reseña del usuario
+    formResena.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const texto = document.getElementById('resena-texto').value;
+      const nombreUsuario = localStorage.getItem('entrada_nombre') || 'Usuario';
+      
+      // Agrega la nueva reseña al inicio del arreglo
+      resenas.unshift({
+        nombre: nombreUsuario,
+        estrellas: 5,
+        texto: texto
+      });
+      
+      mostrarResenas();
+      formResena.reset();
+      alert('¡Tu reseña ha sido publicada y ya es visible para la comunidad!');
+    });
+  }
+  // --- FIN LÓGICA DE RESEÑAS ---
+
+  // Ejecutamos filtros y reseñas después de que los eventos hayan cargado
   document.addEventListener('DOMContentLoaded', () => {
-    loadEvents().then(() => inicializarFiltros());
+    loadEvents().then(() => {
+      inicializarFiltros();
+      inicializarResenas();
+    });
   });
 
 })();
