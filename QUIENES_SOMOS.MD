@@ -9,7 +9,7 @@ Nuestra propuesta combina una plataforma web con una futura aplicación móvil p
 - **Compradores**, que podrán consultar eventos, conocer sus detalles y adquirir sus boletos con anticipación.
 - **Organizadores**, que podrán publicar sus eventos, administrar la disponibilidad de boletos y llegar a personas interesadas en asistir.
 
-El nombre visible de la propuesta es **Entrada**, mientras que el repositorio y el desarrollo técnico se organizan bajo el nombre **tick**.
+El nombre visible de la propuesta es **SmarTickets**, mientras que el repositorio y el desarrollo técnico se organizan bajo el nombre **tick**.
 
 ## El problema que buscamos resolver
 

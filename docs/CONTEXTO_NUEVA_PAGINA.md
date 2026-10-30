@@ -6,11 +6,11 @@
 
 ## 1. Resumen del proyecto
 
-**Entrada** (nombre visible) / **tick** (nombre técnico del repositorio) es una plataforma digital de boletaje orientada a eventos culturales, institucionales y comunitarios del **Valle del Mezquital, Hidalgo**. Permite a compradores descubrir y adquirir boletos, y a organizadores publicar y administrar sus eventos.
+**SmarTickets** (nombre visible) / **tick** (nombre técnico del repositorio) es una plataforma digital de boletaje orientada a eventos culturales, institucionales y comunitarios del **Valle del Mezquital, Hidalgo**. Permite a compradores descubrir y adquirir boletos, y a organizadores publicar y administrar sus eventos.
 
 - Tipo de proyecto: aplicación web + API REST (backend en el mismo repo) + app móvil futura.
 - Estado actual: Sprint 1 funcional — login/registro, catálogo de eventos, panel de usuario (dashboard).
-- El nombre visible en la UI es siempre **"Entrada"**; el repo y los archivos internos usan "tick".
+- El nombre visible en la UI es siempre **"SmarTickets"**; el repo y los archivos internos usan "tick".
 - Equipo: 4 estudiantes de ITSOEH (materia Negocios Electrónicos).
 
 ---
@@ -166,7 +166,7 @@ Patrón en `index.html`: `bg-paper` → `tear-to-ink` → `bg-ink` → `tear-to-
 
 ### 5.1 HTML
 - `lang="es"` en `<html>`
-- `<title>` en formato: `Entrada — [Descripción]`
+- `<title>` en formato: `SmarTickets — [Descripción]`
 - `<meta name="description">` presente en todas las páginas
 - IDs usados en JS en **camelCase inglés**: `eventsGrid`, `searchInput`, `heroUserName`
 - Clases CSS en **kebab-case**: `ticket-card__img-wrap`, `brand-logo`
