@@ -194,6 +194,7 @@
   </div>
 
   <!-- ============ CATÁLOGO DE EVENTOS ============ -->
+  <!-- ============ CATÁLOGO DE EVENTOS ============ -->
   <section id="proximos-eventos" class="section bg-paper">
     <div class="container">
       <div class="text-center mb-5">
@@ -201,6 +202,23 @@
         <p class="section-lead mx-auto">
           Todos los eventos disponibles ordenados por fecha. ¡Adquiere tu boleto antes de que se agoten!
         </p>
+      </div>
+
+      <!-- Buscador (Movido desde index.html para que el usuario también busque aquí) -->
+      <div class="search-bar mb-5">
+        <div class="input-group input-group-lg">
+          <span class="input-group-text" id="searchLabel"><i class="bi bi-search"></i></span>
+          <input type="text" id="searchInput" class="form-control" placeholder="Busca un evento, artista o lugar" aria-label="Buscar evento" aria-describedby="searchLabel">
+          <select id="categoryFilter" class="form-select" aria-label="Filtrar por categoría" style="max-width: 220px;">
+            <option value="todas" selected>Todas las categorías</option>
+            <option value="Música">Música</option>
+            <option value="Comedia">Comedia</option>
+            <option value="Deportes">Deportes</option>
+            <option value="Teatro">Teatro</option>
+            <option value="Gastronomía">Gastronomía</option>
+          </select>
+          <button class="btn btn-stamp" type="button" id="searchBtn">Buscar</button>
+        </div>
       </div>
 
       <!-- Alerta de error al cargar eventos -->
