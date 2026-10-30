@@ -5,6 +5,8 @@
    (opcional: data-auth-size="sm" para botones pequeños)
    Con sesión (entrada_token) muestra el nombre y "Cerrar sesión";
    sin sesión deja el botón "Acceder" original.
+   Además, con sesión los enlaces al inicio público (index.html#...) llevan
+   al panel (dashboard.html#...), y lo marcado con data-auth-hide se oculta.
    ========================================================================== */
 (() => {
   'use strict';
@@ -16,6 +18,15 @@
   const HOME_PAGE = 'index.html';
   const PANEL_PAGE = 'dashboard.html';
   const ME_ENDPOINT = '/api/users/me';
+
+  // Con sesión, "Inicio / Eventos / ..." deben llevar al inicio con sesión (el panel)
+  const LOGGED_HOME = {
+    '': 'dashboard.html',
+    '#inicio': 'dashboard.html#bienvenida',
+    '#comprador': 'dashboard.html#proximos-eventos',
+    '#como-funciona': 'dashboard.html#como-funciona',
+    '#contacto': 'dashboard.html#contacto',
+  };
 
   function read(key) {
     try { return window.localStorage.getItem(key) || ''; } catch { return ''; }
@@ -37,7 +48,7 @@
 
     const userLink = document.createElement('a');
     userLink.href = PANEL_PAGE;
-    userLink.className = 'navbar-text d-inline-flex align-items-center text-decoration-none fw-bold py-0';
+    userLink.className = 'navbar-text d-inline-flex align-items-center text-decoration-none text-nowrap fw-bold py-0';
     userLink.title = 'Ir a mi panel';
 
     const userIcon = document.createElement('i');
@@ -51,15 +62,31 @@
 
     const logoutBtn = document.createElement('button');
     logoutBtn.type = 'button';
-    logoutBtn.className = `btn btn-outline-stamp${size}`;
+    logoutBtn.className = `btn btn-outline-stamp text-nowrap${size}`;
     logoutBtn.innerHTML = '<i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión';
     logoutBtn.addEventListener('click', logout);
 
     return [userLink, logoutBtn];
   }
 
+  function rewriteHomeLinks(loggedIn) {
+    document.querySelectorAll('a[href^="index.html"]').forEach((link) => {
+      if (!link.dataset.origHref) link.dataset.origHref = link.getAttribute('href');
+      const hash = link.dataset.origHref.slice('index.html'.length);
+      const target = loggedIn && Object.prototype.hasOwnProperty.call(LOGGED_HOME, hash)
+        ? LOGGED_HOME[hash]
+        : link.dataset.origHref;
+      link.setAttribute('href', target);
+    });
+
+    document.querySelectorAll('[data-auth-hide]').forEach((el) => {
+      el.classList.toggle('d-none', loggedIn);
+    });
+  }
+
   function render() {
     const loggedIn = Boolean(read(KEY_TOKEN));
+    rewriteHomeLinks(loggedIn);
 
     document.querySelectorAll('[data-auth-slot]').forEach((slot) => {
       // Guarda el botón "Acceder" original la primera vez
