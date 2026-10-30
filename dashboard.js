@@ -269,3 +269,54 @@
 
   document.addEventListener('DOMContentLoaded', loadEvents);
 })();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const searchBtn = document.getElementById('searchBtn');
+  const searchInput = document.getElementById('searchInput');
+  const categoryFilter = document.getElementById('categoryFilter');
+  const eventsGrid = document.getElementById('eventsGrid');
+  const emptyState = document.getElementById('emptyState');
+
+  if (searchBtn && searchInput && categoryFilter && eventsGrid) {
+    const filtrarEventos = () => {
+      const termino = searchInput.value.toLowerCase().trim();
+      const categoria = categoryFilter.value.toLowerCase();
+      
+      // Seleccionamos todas las tarjetas de eventos (omitiendo los skeletons de carga)
+      const tarjetas = eventsGrid.querySelectorAll('.col:not(.skeleton-wrapper)');
+      let visibles = 0;
+
+      tarjetas.forEach(tarjeta => {
+        // Extraemos todo el texto de la tarjeta para buscar coincidencias
+        const contenidoTexto = tarjeta.textContent.toLowerCase();
+        
+        // Verificamos si coincide el texto y la categoría
+        const coincideTexto = contenidoTexto.includes(termino);
+        const coincideCategoria = categoria === 'todas' || contenidoTexto.includes(categoria);
+
+        if (coincideTexto && coincideCategoria) {
+          tarjeta.classList.remove('d-none');
+          visibles++;
+        } else {
+          tarjeta.classList.add('d-none');
+        }
+      });
+
+      // Si no hay resultados, mostramos el estado vacío
+      if (emptyState) {
+        if (visibles === 0 && tarjetas.length > 0) {
+          emptyState.classList.remove('d-none');
+        } else {
+          emptyState.classList.add('d-none');
+        }
+      }
+    };
+
+    // Activamos el filtro al dar clic en buscar, presionar Enter o cambiar la categoría
+    searchBtn.addEventListener('click', filtrarEventos);
+    categoryFilter.addEventListener('change', filtrarEventos);
+    searchInput.addEventListener('keyup', (e) => {
+      if (e.key === 'Enter') filtrarEventos();
+    });
+  }
+});
