@@ -395,18 +395,15 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
     return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
   }
 });
-// @route   GET /api/users/mis-compras
-// @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
-    // Detectamos el ID del usuario sin importar cómo lo guarde el middleware de autenticación
     const userId = req.user?._id || req.user?.id || req.user?.userId || req.usuario?._id || req.usuario?.id;
     
     if (!userId) {
       return res.status(200).json([]);
     }
 
-    // Usamos el registro global de Mongoose para evitar errores de "Order is not defined"
+    // Aquí usamos OrderModel con el modelo Order que sí existe en tu proyecto
     const OrderModel = mongoose.models.Order || mongoose.model('Order');
     const comprasReales = await OrderModel.find({ usuario: userId }).sort({ createdAt: -1 });
     
@@ -422,7 +419,6 @@ router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
     return res.status(200).json(historialFormateado);
   } catch (error) {
     console.error('Error al obtener compras reales:', error);
-    // Si ocurre cualquier detalle, devolvemos un arreglo vacío para que la UI no colapse con error 500
     return res.status(200).json([]);
   }
 });
