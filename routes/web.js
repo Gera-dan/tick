@@ -400,24 +400,35 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
 // @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
-    const comprasReales = await Order.find({ usuario: req.user._id }).sort({ createdAt: -1 });
+    // Verificamos de forma flexible cómo viene el ID del usuario en el token/sesión
+    const userId = req.user?._id || req.user?.id || req.user?.userId;
+    
+    if (!userId) {
+      return res.status(401).json({ message: 'No se pudo identificar el usuario en la sesión.' });
+    }
+
+    // Buscamos en la colección orders usando el campo 'usuario'
+    const comprasReales = await Order.find({ usuario: userId }).sort({ createdAt: -1 });
     
     const historialFormateado = comprasReales.map(compra => ({
       _id: compra._id,
-      eventoNombre: compra.nombreEvento,
-      fechaEvento: compra.fechaEvento,
-      cantidad: compra.cantidad,
-      totalCobrado: compra.total,
+      eventoNombre: compra.nombreEvento || 'Evento sin nombre',
+      fechaEvento: compra.fechaEvento || new Date(),
+      cantidad: compra.cantidad || 1,
+      totalCobrado: compra.total || 0,
       estado: compra.estado || 'pagado'
     }));
 
     return res.status(200).json(historialFormateado);
   } catch (error) {
     console.error('Error al obtener compras reales:', error);
-    return res.status(500).json({ message: 'Error al obtener el historial de compras.' });
+    // Mandamos el mensaje de error real en el JSON para descartar adivinanzas
+    return res.status(500).json({ 
+      message: 'Error al obtener el historial de compras.', 
+      errorDetalle: error.message 
+    });
   }
 });
-
 // ==========================================
 // GESTIÓN DE PERFIL Y RECUPERACIÓN DE CONTRASEÑA
 // ==========================================
