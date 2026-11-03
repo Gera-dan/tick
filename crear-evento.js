@@ -7,7 +7,7 @@
   //            simula la publicación y se muestra "¡Publicado con éxito!".
   //   true  -> se envía el evento a la API real (ver guía en publish()).
   // ======================================================================
-  const USE_BACKEND = false;
+const USE_BACKEND = true;
   const API_EVENTS_URL = '/api/events';
 
   const PRESETS = [
