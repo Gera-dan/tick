@@ -1,5 +1,5 @@
 const express = require('express');
-const mongoose = require('mongoose'); // <--- ¡Esta línea faltaba y era la que mataba a Express!
+const mongoose = require('mongoose');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
@@ -396,15 +396,13 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
     return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
   }
 });
+// @route   GET /api/users/mis-compras
+// @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
     const userId = req.user?._id || req.user?.id || req.user?.userId || req.usuario?._id || req.usuario?.id;
-    
-    if (!userId) {
-      return res.status(200).json([]);
-    }
+    if (!userId) return res.status(200).json([]);
 
-    // Aquí usamos OrderModel con el modelo Order que sí existe en tu proyecto
     const OrderModel = mongoose.models.Order || mongoose.model('Order');
     const comprasReales = await OrderModel.find({ usuario: userId }).sort({ createdAt: -1 });
     
