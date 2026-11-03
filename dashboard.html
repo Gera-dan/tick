@@ -271,7 +271,7 @@
       </div>
     </div>
   </section>
-  
+
   <!-- ============ RESEÑAS DE LA COMUNIDAD ============ -->
   <section id="resenas-comunidad" class="section bg-paper" style="border-top: 1px dashed #e2e8f0;">
     <div class="container py-4">
@@ -423,7 +423,45 @@
       </div>
     </div>
   </footer>
+<!-- ============ MODAL: BOLETO DIGITAL ============ -->
+  <div class="modal fade" id="modalBoleto" tabindex="-1" aria-labelledby="modalBoletoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; background: transparent;">
+        <div class="modal-body p-0">
+          <!-- Diseño clonado de evento.html -->
+          <div class="ev-card" style="background: #ffffff; border-radius: 16px; overflow: hidden;">
+            <div class="bg-dark p-3 d-flex justify-content-between align-items-center">
+              <h5 class="text-white mb-0 fw-bold"><i class="bi bi-ticket-perforated-fill text-danger me-2"></i>Tu Entrada Digital</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            
+            <div class="p-4">
+              <h4 id="modalBoletoEvento" class="fw-bold text-dark mb-1" style="font-family: 'Righteous', cursive, sans-serif;">Nombre del Evento</h4>
+              <p id="modalBoletoFecha" class="text-muted small mb-4"><i class="bi bi-calendar-event me-1"></i>Fecha</p>
+              
+              <div class="bg-light p-3 rounded-3 d-flex justify-content-between align-items-center mb-4 border">
+                <div>
+                  <span class="text-muted d-block" style="font-size: 0.7rem;">CANTIDAD</span>
+                  <span id="modalBoletoCantidad" class="fw-bold text-primary fs-5">1</span>
+                </div>
+                <div class="text-end">
+                  <span class="text-muted d-block" style="font-size: 0.7rem;">TOTAL PAGADO</span>
+                  <span id="modalBoletoTotal" class="fw-bold text-dark fs-5">$0.00 MXN</span>
+                </div>
+              </div>
 
+              <div class="text-center">
+                <!-- Generador de QR temporal (puedes cambiarlo por una librería real después) -->
+                <img id="modalBoletoQR" src="" alt="Código QR del boleto" class="img-fluid mb-2 border p-2 rounded" style="width: 150px; height: 150px;">
+                <div>Folio: <strong class="text-dark" id="modalBoletoFolio">#FOLIO</strong></div>
+                <div class="text-success small mt-1"><i class="bi bi-shield-check me-1"></i> Boleto verificado</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   <!-- ============ MODAL: AJUSTES DE PERFIL ============ -->
   <div class="modal fade" id="modalPerfil" tabindex="-1" aria-labelledby="modalPerfilLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

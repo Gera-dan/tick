@@ -428,6 +428,8 @@
         
         const card = document.createElement('div');
         card.className = 'col-md-6 col-xl-4';
+        
+        // Creamos la tarjeta
         card.innerHTML = `
           <div class="card border-0 shadow-sm rounded-4 h-100 position-relative overflow-hidden">
             <div class="bg-dark text-white p-3 d-flex justify-content-between align-items-center">
@@ -450,12 +452,31 @@
               </div>
             </div>
             <div class="card-footer bg-white border-top-0 pt-0 pb-3">
-              <button class="btn btn-outline-dark btn-sm w-100 fw-semibold" onclick="alert('Aquí se mostrará el QR del folio ${compra._id}')">
+              <button class="btn btn-outline-dark btn-sm w-100 fw-semibold btn-ver-boleto">
                 <i class="bi bi-qr-code-scan me-1"></i> Ver Boleto Digital
               </button>
             </div>
           </div>
         `;
+        
+        // Agregamos el evento de clic al botón de "Ver Boleto Digital"
+        const btnVer = card.querySelector('.btn-ver-boleto');
+        btnVer.addEventListener('click', () => {
+          // Llenar el modal con los datos de esta compra
+          document.getElementById('modalBoletoEvento').textContent = compra.eventoNombre;
+          document.getElementById('modalBoletoFecha').innerHTML = `<i class="bi bi-calendar-event me-1"></i>${fechaEv}`;
+          document.getElementById('modalBoletoCantidad').textContent = compra.cantidad;
+          document.getElementById('modalBoletoTotal').textContent = `$${compra.totalCobrado.toFixed(2)} MXN`;
+          document.getElementById('modalBoletoFolio').textContent = `#${compra._id.substring(0, 9).toUpperCase()}`;
+          
+          // Generar un QR básico usando la API de goqr.me (puedes cambiarlo por una librería local después)
+          document.getElementById('modalBoletoQR').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${compra._id}`;
+          
+          // Mostrar el modal
+          const modal = new bootstrap.Modal(document.getElementById('modalBoleto'));
+          modal.show();
+        });
+
         grid.appendChild(card);
       });
     } catch (error) {

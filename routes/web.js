@@ -398,29 +398,13 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
 // @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
-    // Datos simulados para visualizar la interfaz de historial:
-    const comprasSimuladas = [
-      {
-        _id: "ORD-987654321",
-        eventoNombre: "Concierto de Rock en Vivo",
-        fechaEvento: "2026-11-15T20:00:00",
-        cantidad: 2,
-        totalCobrado: 1700,
-        estado: "pagado",
-        fechaCompra: new Date().toISOString()
-      },
-      {
-        _id: "ORD-123456789",
-        eventoNombre: "Expo Gastronómica Internacional",
-        fechaEvento: "2026-10-18T11:00:00",
-        cantidad: 1,
-        totalCobrado: 300,
-        estado: "pagado",
-        fechaCompra: new Date(Date.now() - 86400000 * 3).toISOString()
-      }
-    ];
+    // IMPORTANTE: Asegúrate de importar el modelo que creó tu compañero al inicio del archivo
+    // ej: const Compra = require('../models/Compra');
     
-    return res.status(200).json(comprasSimuladas);
+    // Busca en MongoDB todas las compras que le pertenezcan a este usuario
+    const comprasReales = await Compra.find({ usuarioId: req.user._id }).sort({ fechaCompra: -1 });
+    
+    return res.status(200).json(comprasReales);
   } catch (error) {
     console.error('Error en mis-compras:', error);
     return res.status(500).json({ message: 'Error al obtener el historial de compras.' });
