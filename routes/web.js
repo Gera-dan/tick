@@ -399,38 +399,26 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
 // @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
-    // IMPORTANTE: Asegúrate de importar el modelo que creó tu compañero al inicio del archivo
-    // ej: const Compra = require('../models/Compra');
+    // Asegúrate de tener importado el modelo arriba (ej. const Order = require('../models/Order');)
+    // Buscamos usando el campo 'usuario' que vimos en tu documento de MongoDB
+    const comprasReales = await Order.find({ usuario: req.user._id }).sort({ createdAt: -1 });
     
-    // Busca en MongoDB todas las compras que le pertenezcan a este usuario
-    const comprasReales = await Compra.find({ usuarioId: req.user._id }).sort({ fechaCompra: -1 });
-    
-    return res.status(200).json(comprasReales);
+    // Mapeamos los campos reales con los que espera tu frontend
+    const historialFormateado = comprasReales.map(compra => ({
+      _id: compra._id,
+      eventoNombre: compra.nombreEvento,
+      fechaEvento: compra.fechaEvento,
+      cantidad: compra.cantidad,
+      totalCobrado: compra.total,
+      estado: compra.estado || 'pagado'
+    }));
+
+    return res.status(200).json(historialFormateado);
   } catch (error) {
-    console.error('Error en mis-compras:', error);
+    console.error('Error al obtener compras reales:', error);
     return res.status(500).json({ message: 'Error al obtener el historial de compras.' });
   }
 });
-// @route   GET /seed
-// @desc    Insertar datos de prueba si la colección está vacía
-//          (útil para inicializar la base de datos tras el despliegue en Railway)
-router.get('/seed', async (req, res) => {
-  try {
-    const count = await Event.countDocuments();
-    if (count > 0) return res.status(200).json({ message: 'La base de datos ya contiene eventos. No se insertaron datos de prueba.', totalEventos: count });
-    const eventosDePrueba = [
-      { nombre: 'Concierto de Rock en Vivo', categoria: 'Música', fechaHora: new Date('2026-11-15T20:00:00'), ubicacion: 'Foro Sol, Ciudad de México', descripcion: 'Una noche épica de rock con las mejores bandas nacionales e internacionales.', precioBoleto: 850, cantidadBoletos: 5000, imagen: 'https://placehold.co/600x400?text=Rock+Concert' },
-      { nombre: 'Festival de Comedia Stand-Up', categoria: 'Comedia', fechaHora: new Date('2026-10-02T19:30:00'), ubicacion: 'Teatro Metropólitan, Ciudad de México', descripcion: 'Los mejores comediantes del momento en una sola noche llena de risas.', precioBoleto: 450, cantidadBoletos: 1200, imagen: 'https://placehold.co/600x400?text=Stand+Up' },
-      { nombre: 'Final de Liga - Fútbol', categoria: 'Deportes', fechaHora: new Date('2026-12-05T17:00:00'), ubicacion: 'Estadio Azteca, Ciudad de México', descripcion: 'El partido decisivo del campeonato. ¡No te lo pierdas!', precioBoleto: 1200, cantidadBoletos: 8000, imagen: 'https://placehold.co/600x400?text=Futbol' },
-      { nombre: 'Obra de Teatro: Hamlet', categoria: 'Teatro', fechaHora: new Date('2026-09-20T18:00:00'), ubicacion: 'Teatro de la Ciudad, Guadalajara', descripcion: 'Una reinterpretación moderna del clásico de Shakespeare.', precioBoleto: 380, cantidadBoletos: 600, imagen: 'https://placehold.co/600x400?text=Teatro' },
-      { nombre: 'Expo Gastronómica Internacional', categoria: 'Gastronomía', fechaHora: new Date('2026-10-18T11:00:00'), ubicacion: 'Centro Citibanamex, Ciudad de México', descripcion: 'Degusta platillos de chefs reconocidos a nivel mundial.', precioBoleto: 300, cantidadBoletos: 3000, imagen: 'https://placehold.co/600x400?text=Gastronomia' },
-    ];
-    const eventosInsertados = await Event.insertMany(eventosDePrueba);
-    return res.status(201).json({ message: '✅ Datos de prueba insertados correctamente.', totalEventos: eventosInsertados.length, eventos: eventosInsertados });
-  } catch (error) { return res.status(500).json({ message: 'Error al insertar los datos de prueba', error: error.message }); }
-});
-
-module.exports = router;
 
 // ==========================================
 // GESTIÓN DE PERFIL Y RECUPERACIÓN DE CONTRASEÑA
