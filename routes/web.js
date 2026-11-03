@@ -6,7 +6,8 @@ const Event = require('../models/Event');
 const User = require('../models/User');
 const { enviarCodigoVerificacion } = require('../config/mailer');
 const { crearToken, requireAuth } = require('../config/auth');
-const Compra = require('../models/Compra');
+const Order = require('../models/Order');
+const { requireAuth } = require('../config/auth');
 
 // Cuánto dura vivo el código antes de caducar
 const CODIGO_VIGENCIA_MS = 15 * 60 * 1000; // 15 minutos
@@ -399,11 +400,8 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
 // @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
-    // Asegúrate de tener importado el modelo arriba (ej. const Order = require('../models/Order');)
-    // Buscamos usando el campo 'usuario' que vimos en tu documento de MongoDB
     const comprasReales = await Order.find({ usuario: req.user._id }).sort({ createdAt: -1 });
     
-    // Mapeamos los campos reales con los que espera tu frontend
     const historialFormateado = comprasReales.map(compra => ({
       _id: compra._id,
       eventoNombre: compra.nombreEvento,
