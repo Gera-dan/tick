@@ -396,29 +396,100 @@
   }
   // --- FIN LÓGICA DE RESEÑAS ---
 
-  // Ejecutamos filtros y reseñas después de que los eventos hayan cargado
+  // =====================================
+  // HISTORIAL DE COMPRAS
+  // =====================================
+  async function cargarHistorialCompras() {
+    const grid = document.getElementById('historialGrid');
+    if (!grid) return;
+    
+    const tokenStr = localStorage.getItem('entrada_token');
+    if (!tokenStr) return;
+
+    try {
+      const res = await fetch('/api/users/mis-compras', {
+        headers: { 'Authorization': `Bearer ${tokenStr}` }
+      });
+      
+      if (!res.ok) throw new Error('Error al cargar el historial');
+      
+      const compras = await res.json();
+      grid.innerHTML = '';
+      
+      if (!Array.isArray(compras) || compras.length === 0) {
+        grid.innerHTML = '<div class="col-12 text-center text-muted py-5"><i class="bi bi-ticket-detailed fs-1 d-block mb-3 opacity-50"></i>Aún no has comprado boletos. Explora la cartelera para tu próximo evento.</div>';
+        return;
+      }
+
+      compras.forEach(compra => {
+        const fechaEv = new Date(compra.fechaEvento).toLocaleDateString('es-MX', { 
+          day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' 
+        });
+        
+        const card = document.createElement('div');
+        card.className = 'col-md-6 col-xl-4';
+        card.innerHTML = `
+          <div class="card border-0 shadow-sm rounded-4 h-100 position-relative overflow-hidden">
+            <div class="bg-dark text-white p-3 d-flex justify-content-between align-items-center">
+              <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pagado</span>
+              <span class="small opacity-75" style="letter-spacing: 0.05em;">Folio: ${compra._id.substring(0, 9)}</span>
+            </div>
+            <div class="card-body">
+              <h5 class="fw-bold mb-1 text-dark">${compra.eventoNombre}</h5>
+              <p class="text-muted small mb-4"><i class="bi bi-calendar-event me-1"></i>${fechaEv}</p>
+              
+              <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top">
+                <div>
+                  <span class="d-block small text-muted text-uppercase" style="font-size: 0.7rem;">Boletos</span>
+                  <strong class="fs-5 text-dark">${compra.cantidad}</strong>
+                </div>
+                <div class="text-end">
+                  <span class="d-block small text-muted text-uppercase" style="font-size: 0.7rem;">Total Pagado</span>
+                  <strong class="fs-6" style="color: var(--stamp-red);">$${compra.totalCobrado.toFixed(2)} MXN</strong>
+                </div>
+              </div>
+            </div>
+            <div class="card-footer bg-white border-top-0 pt-0 pb-3">
+              <button class="btn btn-outline-dark btn-sm w-100 fw-semibold" onclick="alert('Aquí se mostrará el QR del folio ${compra._id}')">
+                <i class="bi bi-qr-code-scan me-1"></i> Ver Boleto Digital
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    } catch (error) {
+      grid.innerHTML = '<div class="col-12 text-center text-danger py-4"><i class="bi bi-exclamation-circle me-2"></i>No pudimos cargar tu historial de compras en este momento.</div>';
+    }
+  }
+
+  // =====================================
+  // INICIALIZACIÓN GENERAL (UNIFICADA)
+  // =====================================
   document.addEventListener('DOMContentLoaded', () => {
+    // 1. Cargar Eventos, Filtros y Reseñas
     loadEvents().then(() => {
       inicializarFiltros();
       inicializarResenas();
     });
-  });
-// LÓGICA DE AJUSTES DE PERFIL (MODAL)
-  document.addEventListener('DOMContentLoaded', () => {
-    const token = localStorage.getItem('entrada_token');
+
+    // 2. Cargar Historial de Compras
+    cargarHistorialCompras();
+  
+    // 3. Lógica de Ajustes de Perfil (Modal)
+    const tokenStorage = localStorage.getItem('entrada_token');
     
-    // 1. ACTUALIZAR NOMBRE
     const inputNombrePerfil = document.getElementById('inputNuevoNombre');
     if (inputNombrePerfil) inputNombrePerfil.value = localStorage.getItem('entrada_nombre') || '';
 
     document.getElementById('btnGuardarPerfil')?.addEventListener('click', async () => {
       const btn = document.getElementById('btnGuardarPerfil');
-      const nombre = inputNombrePerfil.value.trim();
-      if (nombre.length < 3) return alert('Mínimo 3 caracteres.');
+      const nombreInput = inputNombrePerfil.value.trim();
+      if (nombreInput.length < 3) return alert('Mínimo 3 caracteres.');
       
       btn.disabled = true; btn.innerHTML = '...';
       try {
-        const res = await fetch('/api/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ nombre }) });
+        const res = await fetch('/api/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tokenStorage}` }, body: JSON.stringify({ nombre: nombreInput }) });
         if (res.ok) {
           const data = await res.json();
           localStorage.setItem('entrada_nombre', data.user.nombre);
@@ -428,14 +499,12 @@
       finally { btn.disabled = false; btn.innerHTML = 'Actualizar'; }
     });
 
-    // 2. SOLICITAR CÓDIGO DE CONTRASEÑA
     document.getElementById('btnSolicitarCodigoPass')?.addEventListener('click', async () => {
       const btn = document.getElementById('btnSolicitarCodigoPass');
       btn.disabled = true; btn.innerHTML = 'Enviando...';
       try {
-        const res = await fetch('/api/users/solicitar-cambio-password', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+        const res = await fetch('/api/users/solicitar-cambio-password', { method: 'POST', headers: { 'Authorization': `Bearer ${tokenStorage}` } });
         if (res.ok) {
-          // Buscamos los contenedores con cualquiera de los IDs posibles para evitar fallos
           const divSolicitar = document.getElementById('pasoSolicitarCodigoDash') || document.getElementById('pasoSolicitarCodigo');
           const divCambiar = document.getElementById('pasoCambiarPasswordDash') || document.getElementById('pasoCambiarPassword');
           
@@ -453,11 +522,9 @@
       }
     });
 
-    // 3. CONFIRMAR NUEVA CONTRASEÑA
     document.getElementById('btnConfirmarPasswordDash')?.addEventListener('click', async () => {
       const btn = document.getElementById('btnConfirmarPasswordDash');
       
-      // Capturamos los inputs sin importar el ID exacto que tengan en tu HTML
       const codigoInput = document.getElementById('inputCodigoPassDash') || document.getElementById('inputCodigoPass');
       const passInput = document.getElementById('inputNuevaPassDash') || document.getElementById('inputNuevaPass');
       
@@ -470,7 +537,7 @@
       try {
         const res = await fetch('/api/users/cambiar-password', { 
           method: 'POST', 
-          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, 
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${tokenStorage}` }, 
           body: JSON.stringify({ codigo, nuevaPassword }) 
         });
         

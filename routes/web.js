@@ -394,7 +394,38 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
     return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
   }
 });
-
+// @route   GET /api/users/mis-compras
+// @desc    Obtener el historial de boletos pagados por el usuario
+router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
+  try {
+    // Datos simulados para visualizar la interfaz de historial:
+    const comprasSimuladas = [
+      {
+        _id: "ORD-987654321",
+        eventoNombre: "Concierto de Rock en Vivo",
+        fechaEvento: "2026-11-15T20:00:00",
+        cantidad: 2,
+        totalCobrado: 1700,
+        estado: "pagado",
+        fechaCompra: new Date().toISOString()
+      },
+      {
+        _id: "ORD-123456789",
+        eventoNombre: "Expo Gastronómica Internacional",
+        fechaEvento: "2026-10-18T11:00:00",
+        cantidad: 1,
+        totalCobrado: 300,
+        estado: "pagado",
+        fechaCompra: new Date(Date.now() - 86400000 * 3).toISOString()
+      }
+    ];
+    
+    return res.status(200).json(comprasSimuladas);
+  } catch (error) {
+    console.error('Error en mis-compras:', error);
+    return res.status(500).json({ message: 'Error al obtener el historial de compras.' });
+  }
+});
 // @route   GET /seed
 // @desc    Insertar datos de prueba si la colección está vacía
 //          (útil para inicializar la base de datos tras el despliegue en Railway)
