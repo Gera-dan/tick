@@ -6,6 +6,7 @@ const Event = require('../models/Event');
 const User = require('../models/User');
 const { enviarCodigoVerificacion } = require('../config/mailer');
 const { crearToken, requireAuth } = require('../config/auth');
+const Compra = require('../models/Compra');
 
 // Cuánto dura vivo el código antes de caducar
 const CODIGO_VIGENCIA_MS = 15 * 60 * 1000; // 15 minutos
