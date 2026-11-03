@@ -405,6 +405,9 @@
   });
 // LÓGICA DE AJUSTES DE PERFIL (MODAL)
   document.addEventListener('DOMContentLoaded', () => {
+    const token = localStorage.getItem('entrada_token');
+    
+    // 1. ACTUALIZAR NOMBRE
     const inputNombrePerfil = document.getElementById('inputNuevoNombre');
     if (inputNombrePerfil) inputNombrePerfil.value = localStorage.getItem('entrada_nombre') || '';
 
@@ -425,33 +428,63 @@
       finally { btn.disabled = false; btn.innerHTML = 'Actualizar'; }
     });
 
+    // 2. SOLICITAR CÓDIGO DE CONTRASEÑA
     document.getElementById('btnSolicitarCodigoPass')?.addEventListener('click', async () => {
       const btn = document.getElementById('btnSolicitarCodigoPass');
       btn.disabled = true; btn.innerHTML = 'Enviando...';
       try {
         const res = await fetch('/api/users/solicitar-cambio-password', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
         if (res.ok) {
-          document.getElementById('pasoSolicitarCodigoDash').classList.add('d-none');
-          document.getElementById('pasoCambiarPasswordDash').classList.remove('d-none');
-        } else { alert('Error al solicitar código.'); btn.disabled = false; btn.innerHTML = 'Solicitar código de seguridad'; }
-      } catch (err) { alert('Error de conexión.'); btn.disabled = false; btn.innerHTML = 'Solicitar código de seguridad'; }
+          // Buscamos los contenedores con cualquiera de los IDs posibles para evitar fallos
+          const divSolicitar = document.getElementById('pasoSolicitarCodigoDash') || document.getElementById('pasoSolicitarCodigo');
+          const divCambiar = document.getElementById('pasoCambiarPasswordDash') || document.getElementById('pasoCambiarPassword');
+          
+          if (divSolicitar) divSolicitar.classList.add('d-none');
+          if (divCambiar) divCambiar.classList.remove('d-none');
+        } else { 
+          alert('Error al solicitar código.'); 
+          btn.disabled = false; 
+          btn.innerHTML = '<i class="bi bi-envelope-check me-2"></i>Solicitar código de seguridad'; 
+        }
+      } catch (err) { 
+        alert('Error de conexión.'); 
+        btn.disabled = false; 
+        btn.innerHTML = '<i class="bi bi-envelope-check me-2"></i>Solicitar código de seguridad'; 
+      }
     });
 
+    // 3. CONFIRMAR NUEVA CONTRASEÑA
     document.getElementById('btnConfirmarPasswordDash')?.addEventListener('click', async () => {
       const btn = document.getElementById('btnConfirmarPasswordDash');
-      const codigo = document.getElementById('inputCodigoPassDash').value.trim();
-      const nuevaPassword = document.getElementById('inputNuevaPassDash').value;
+      
+      // Capturamos los inputs sin importar el ID exacto que tengan en tu HTML
+      const codigoInput = document.getElementById('inputCodigoPassDash') || document.getElementById('inputCodigoPass');
+      const passInput = document.getElementById('inputNuevaPassDash') || document.getElementById('inputNuevaPass');
+      
+      const codigo = codigoInput ? codigoInput.value.trim() : '';
+      const nuevaPassword = passInput ? passInput.value : '';
+      
       if (nuevaPassword.length < 8) return alert('Mínimo 8 caracteres.');
       
       btn.disabled = true; btn.innerHTML = 'Verificando...';
       try {
-        const res = await fetch('/api/users/cambiar-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ codigo, nuevaPassword }) });
+        const res = await fetch('/api/users/cambiar-password', { 
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, 
+          body: JSON.stringify({ codigo, nuevaPassword }) 
+        });
+        
         if (res.ok) {
-          alert('¡Contraseña cambiada!'); location.reload();
-        } else { alert('Código incorrecto.'); }
-      } catch (err) { alert('Error de conexión.'); }
-      finally { btn.disabled = false; btn.innerHTML = 'Guardar Nueva Contraseña'; }
+          alert('¡Contraseña cambiada con éxito!'); 
+          location.reload();
+        } else { 
+          alert('Código incorrecto o expirado.'); 
+        }
+      } catch (err) { 
+        alert('Error de conexión.'); 
+      } finally { 
+        btn.disabled = false; btn.innerHTML = 'Guardar Nueva Contraseña'; 
+      }
     });
   });
-  
 })();
