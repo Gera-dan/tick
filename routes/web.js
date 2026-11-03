@@ -315,6 +315,86 @@ router.get('/api/users/me', requireAuth, (req, res) => {
   });
 });
 
+// ==========================================
+// RUTAS DE GESTIÓN DE CUENTA (NUEVAS)
+// ==========================================
+
+// @route   PUT /api/users/me
+// @desc    Actualizar el nombre del usuario
+router.put('/api/users/me', requireAuth, async (req, res) => {
+  try {
+    const { nombre } = req.body;
+    if (!nombre || nombre.trim().length < 3) {
+      return res.status(400).json({ message: 'El nombre debe tener al menos 3 caracteres.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    user.nombre = nombre.trim();
+    await user.save();
+
+    return res.status(200).json({ 
+      message: 'Información actualizada correctamente.',
+      user: { _id: user._id, nombre: user.nombre, correo: user.correo }
+    });
+  } catch (error) {
+    console.error('Error en /api/users/me PUT:', error);
+    return res.status(500).json({ message: 'Error al actualizar información.' });
+  }
+});
+
+// @route   POST /api/users/solicitar-cambio-password
+// @desc    Genera un nuevo código de verificación y lo envía al correo del usuario autenticado
+router.post('/api/users/solicitar-cambio-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    user.codigoVerificacion = codigoCifrado;
+    user.codigoExpira = new Date(Date.now() + CODIGO_VIGENCIA_MS);
+    await user.save();
+
+    await enviarCodigoVerificacion(user.correo, user.nombre, codigo);
+
+    return res.status(200).json({ message: 'Te hemos enviado un código de seguridad a tu correo.' });
+  } catch (error) {
+    console.error('Error en /api/users/solicitar-cambio-password:', error);
+    return res.status(500).json({ message: 'Error al enviar el código de seguridad.' });
+  }
+});
+
+// @route   POST /api/users/cambiar-password
+// @desc    Valida el código enviado al correo y actualiza la contraseña
+router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const { codigo, nuevaPassword } = req.body;
+    
+    // Incluimos los campos ocultos para poder verificar el código
+    const user = await User.findById(req.user._id).select('+codigoVerificacion +codigoExpira');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    if (!nuevaPassword || nuevaPassword.length < 8) {
+      return res.status(400).json({ message: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+    }
+
+    const esValido = await user.verificarCodigo(codigo);
+    if (!esValido) return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+
+    // Cambiamos el password (el hook pre-save de Mongoose lo cifrará automáticamente)
+    user.password = nuevaPassword;
+    user.codigoVerificacion = undefined;
+    user.codigoExpira = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: '¡Contraseña actualizada con éxito!' });
+  } catch (error) {
+    console.error('Error en /api/users/cambiar-password:', error);
+    return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
+  }
+});
+
 // @route   GET /seed
 // @desc    Insertar datos de prueba si la colección está vacía
 //          (útil para inicializar la base de datos tras el despliegue en Railway)

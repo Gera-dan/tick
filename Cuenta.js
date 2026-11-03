@@ -5,6 +5,10 @@
   const REGISTER_ENDPOINT = '/api/users/register';
   const VERIFY_ENDPOINT = '/api/users/verificar';
   const RESEND_ENDPOINT = '/api/users/reenviar-codigo';
+  const PROFILE_ENDPOINT = '/api/users/me';
+  const REQ_PASS_ENDPOINT = '/api/users/solicitar-cambio-password';
+  const CHANGE_PASS_ENDPOINT = '/api/users/cambiar-password';
+  
   const AFTER_LOGIN_PAGE = 'dashboard.html';
   const RESEND_COOLDOWN_S = 60;
   const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,9 +48,6 @@
 
   const state = { correo: '', resendTimer: null };
 
-  // ---------------------------------------------------------------------
-  // Utilidades generales
-  // ---------------------------------------------------------------------
   function showAlert(alertEl, message, type = 'danger') {
     if (!alertEl) return;
     if (!message) {
@@ -58,20 +59,35 @@
     alertEl.className = `alert alert-${type}`;
   }
 
-  async function postJson(url, body) {
+  async function postJson(url, body, token = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
     const response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       body: JSON.stringify(body),
     });
     const data = await response.json().catch(() => ({}));
     return { response, data };
   }
 
-  // ---------------------------------------------------------------------
-  // Pestañas: Iniciar sesión / Crear cuenta
-  // ---------------------------------------------------------------------
+  async function putJson(url, body, token = null) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    const response = await fetch(url, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(body),
+    });
+    const data = await response.json().catch(() => ({}));
+    return { response, data };
+  }
+
+  // =====================================
+  // MANEJO DE PESTAÑAS
+  // =====================================
   function showLoginTab() {
+    if(!refs.tabLoginBtn) return;
     refs.tabLoginBtn.classList.add('active');
     refs.tabRegisterBtn.classList.remove('active');
     refs.loginSection.classList.remove('d-none');
@@ -81,6 +97,7 @@
   }
 
   function showRegisterTab() {
+    if(!refs.tabRegisterBtn) return;
     refs.tabRegisterBtn.classList.add('active');
     refs.tabLoginBtn.classList.remove('active');
     refs.registerSection.classList.remove('d-none');
@@ -93,9 +110,9 @@
   refs.tabRegisterBtn?.addEventListener('click', showRegisterTab);
   refs.goToRegisterLink?.addEventListener('click', showRegisterTab);
 
-  // ---------------------------------------------------------------------
+  // =====================================
   // LOGIN
-  // ---------------------------------------------------------------------
+  // =====================================
   if (refs.togglePasswordBtn && refs.loginPasswordInput) {
     refs.togglePasswordBtn.addEventListener('click', () => {
       const isPassword = refs.loginPasswordInput.type === 'password';
@@ -131,7 +148,6 @@
     try {
       const { response, data } = await postJson(LOGIN_ENDPOINT, payload);
 
-      // Cuenta creada pero sin verificar: la mandamos al paso del código
       if (response.status === 403 && data.requiereVerificacion) {
         showAlert(refs.loginAlert, data.message || 'Todavía no verificas tu correo.', 'warning');
         const correoPendiente = data.correo || payload.correo;
@@ -142,28 +158,11 @@
         }, 1200);
         return;
       }
+      if (response.status === 401) { showAlert(refs.loginAlert, data.message || 'Correo o contraseña incorrectos.', 'danger'); return; }
+      if (response.status === 400) { showAlert(refs.loginAlert, data.message || 'Completa todos los campos.', 'warning'); return; }
+      if (response.status === 429) { showAlert(refs.loginAlert, data.message || 'Demasiados intentos. Inténtalo en unos minutos.', 'warning'); return; }
+      if (!response.ok) { showAlert(refs.loginAlert, data.message || 'No pudimos iniciar sesión. Inténtalo de nuevo más tarde.', 'danger'); return; }
 
-      if (response.status === 401) {
-        showAlert(refs.loginAlert, data.message || 'Correo o contraseña incorrectos.', 'danger');
-        return;
-      }
-
-      if (response.status === 400) {
-        showAlert(refs.loginAlert, data.message || 'Completa todos los campos.', 'warning');
-        return;
-      }
-
-      if (response.status === 429) {
-        showAlert(refs.loginAlert, data.message || 'Demasiados intentos. Inténtalo en unos minutos.', 'warning');
-        return;
-      }
-
-      if (!response.ok) {
-        showAlert(refs.loginAlert, data.message || 'No pudimos iniciar sesión. Inténtalo de nuevo más tarde.', 'danger');
-        return;
-      }
-
-      // Login correcto
       localStorage.setItem('entrada_token', data.token || '');
       localStorage.setItem('entrada_nombre', data.user?.nombre || 'Usuario');
       localStorage.setItem('entrada_correo', data.user?.correo || '');
@@ -172,31 +171,20 @@
       showAlert(refs.loginAlert, '¡Bienvenido! Redirigiendo a tu panel…', 'success');
       setTimeout(() => { window.location.href = AFTER_LOGIN_PAGE; }, 800);
     } catch (error) {
-      console.error('[Cuenta] Error al iniciar sesión:', error);
-      showAlert(refs.loginAlert, 'No fue posible conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.', 'danger');
+      showAlert(refs.loginAlert, 'No fue posible conectar con el servidor. Verifica tu conexión.', 'danger');
     } finally {
       setLoginLoading(false);
     }
   });
 
-  // ---------------------------------------------------------------------
+  // =====================================
   // REGISTRO
-  // ---------------------------------------------------------------------
+  // =====================================
   function setRegisterLoading(isLoading) {
     refs.registerSubmitBtn.disabled = isLoading;
     refs.registerSubmitBtn.innerHTML = isLoading
       ? '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Registrando...'
       : '<i class="bi bi-person-check me-1"></i>Crear cuenta';
-  }
-
-  function getRegistrationPayload(form) {
-    const formData = new FormData(form);
-    return {
-      nombre: (formData.get('nombre') || '').trim(),
-      correo: (formData.get('correo') || '').trim().toLowerCase(),
-      password: formData.get('password') || '',
-      passwordConfirm: formData.get('passwordConfirm') || '',
-    };
   }
 
   refs.registerForm?.addEventListener('submit', async (event) => {
@@ -209,14 +197,19 @@
       return;
     }
 
-    const payload = getRegistrationPayload(refs.registerForm);
+    const formData = new FormData(refs.registerForm);
+    const payload = {
+      nombre: (formData.get('nombre') || '').trim(),
+      correo: (formData.get('correo') || '').trim().toLowerCase(),
+      password: formData.get('password') || '',
+      passwordConfirm: formData.get('passwordConfirm') || '',
+    };
 
     if (payload.password !== payload.passwordConfirm) {
       refs.registerForm.classList.add('was-validated');
       showAlert(refs.registerAlert, 'La confirmación de contraseña no coincide.', 'warning');
       return;
     }
-
     if (payload.password.length < 8) {
       refs.registerForm.classList.add('was-validated');
       showAlert(refs.registerAlert, 'La contraseña debe tener al menos 8 caracteres.', 'warning');
@@ -226,7 +219,6 @@
     setRegisterLoading(true);
     try {
       const { response, data } = await postJson(REGISTER_ENDPOINT, payload);
-
       if (response.status === 201) {
         refs.registerForm.reset();
         refs.registerForm.classList.remove('was-validated');
@@ -234,34 +226,20 @@
         showAlert(refs.registerAlert, data.message || 'Cuenta creada. Revisa tu correo.', 'success');
         return;
       }
-
-      if (response.status === 409) {
-        showAlert(refs.registerAlert, data.message || 'Ese correo ya está registrado. Intenta con otro.', 'warning');
-        return;
-      }
-
-      if (response.status === 400) {
-        showAlert(refs.registerAlert, data.message || 'Revisa los campos del formulario.', 'warning');
-        return;
-      }
-
-      if (response.status === 429) {
-        showAlert(refs.registerAlert, data.message || 'Demasiados intentos de registro. Inténtalo más tarde.', 'warning');
-        return;
-      }
-
-      showAlert(refs.registerAlert, data.message || 'No pudimos completar tu registro. Inténtalo de nuevo más tarde.', 'danger');
+      if (response.status === 409) { showAlert(refs.registerAlert, data.message || 'Ese correo ya está registrado.', 'warning'); return; }
+      if (response.status === 400) { showAlert(refs.registerAlert, data.message || 'Revisa los campos del formulario.', 'warning'); return; }
+      if (response.status === 429) { showAlert(refs.registerAlert, data.message || 'Demasiados intentos. Inténtalo más tarde.', 'warning'); return; }
+      showAlert(refs.registerAlert, data.message || 'No pudimos completar tu registro.', 'danger');
     } catch (error) {
-      console.error('[Cuenta] Error al registrar:', error);
-      showAlert(refs.registerAlert, 'No fue posible conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.', 'danger');
+      showAlert(refs.registerAlert, 'No fue posible conectar con el servidor.', 'danger');
     } finally {
       setRegisterLoading(false);
     }
   });
 
-  // ---------------------------------------------------------------------
-  // VERIFICACIÓN DE CÓDIGO
-  // ---------------------------------------------------------------------
+  // =====================================
+  // VERIFICACIÓN
+  // =====================================
   function openVerifyStep(correo) {
     state.correo = correo;
     refs.verifyEmailLabel.textContent = correo;
@@ -286,7 +264,6 @@
     let left = RESEND_COOLDOWN_S;
     refs.resendBtn.disabled = true;
     refs.resendBtn.textContent = `Reenviar código (${left}s)`;
-
     state.resendTimer = setInterval(() => {
       left -= 1;
       if (left <= 0) {
@@ -298,8 +275,6 @@
       refs.resendBtn.textContent = `Reenviar código (${left}s)`;
     }, 1000);
   }
-
-  const VERIFY_IDLE = '<i class="bi bi-shield-check me-1"></i>Verificar cuenta';
 
   refs.verifyForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -320,7 +295,7 @@
       if (!response.ok) {
         showAlert(refs.registerAlert, data.message || 'No se pudo verificar el código.', 'danger');
         refs.verifySubmitBtn.disabled = false;
-        refs.verifySubmitBtn.innerHTML = VERIFY_IDLE;
+        refs.verifySubmitBtn.innerHTML = '<i class="bi bi-shield-check me-1"></i>Verificar cuenta';
         return;
       }
       showAlert(refs.registerAlert, data.message || '¡Cuenta verificada correctamente!', 'success');
@@ -330,10 +305,9 @@
         showAlert(refs.loginAlert, 'Cuenta verificada. Ya puedes iniciar sesión.', 'success');
       }, 1200);
     } catch (error) {
-      console.error('[Cuenta] Error al verificar:', error);
-      showAlert(refs.registerAlert, 'No pudimos conectar con el servidor. Inténtalo de nuevo.', 'danger');
+      showAlert(refs.registerAlert, 'No pudimos conectar con el servidor.', 'danger');
       refs.verifySubmitBtn.disabled = false;
-      refs.verifySubmitBtn.innerHTML = VERIFY_IDLE;
+      refs.verifySubmitBtn.innerHTML = '<i class="bi bi-shield-check me-1"></i>Verificar cuenta';
     }
   });
 
@@ -350,14 +324,12 @@
       showAlert(refs.registerAlert, data.message || 'Te mandamos un nuevo código.', 'success');
       startResendCooldown();
     } catch (error) {
-      console.error('[Cuenta] Error al reenviar:', error);
-      showAlert(refs.registerAlert, 'No pudimos conectar con el servidor. Inténtalo de nuevo.', 'danger');
+      showAlert(refs.registerAlert, 'No pudimos conectar con el servidor.', 'danger');
       refs.resendBtn.disabled = false;
     }
   });
 
   refs.changeEmailBtn?.addEventListener('click', closeVerifyStep);
-
   refs.haveCodeBtn?.addEventListener('click', () => {
     const correo = refs.registerForm.correo.value.trim().toLowerCase();
     if (!EMAIL_REGEX.test(correo)) {
@@ -368,20 +340,122 @@
     showAlert(refs.registerAlert, '');
     openVerifyStep(correo);
   });
-
   refs.codigo?.addEventListener('input', () => {
     refs.codigo.value = refs.codigo.value.replace(/\D/g, '').slice(0, 6);
   });
 
-  // ---------------------------------------------------------------------
-  // Arranque: sesión ya activa, pestaña inicial y ?verificar=correo
-  // ---------------------------------------------------------------------
+  // =====================================
+  // GESTIÓN DE PERFIL (Solo en Dashboard)
+  // =====================================
+  const initProfileManagement = () => {
+    const token = localStorage.getItem('entrada_token');
+    if (!token) return;
+
+    // Poblar nombre en el input si existe
+    const inputNombrePerfil = document.getElementById('inputNuevoNombre');
+    if (inputNombrePerfil) {
+      inputNombrePerfil.value = localStorage.getItem('entrada_nombre') || '';
+    }
+
+    // Cambiar Nombre
+    document.getElementById('btnGuardarPerfil')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnGuardarPerfil');
+      const nuevoNombre = inputNombrePerfil.value.trim();
+      
+      if (nuevoNombre.length < 3) {
+        alert('El nombre debe tener al menos 3 caracteres.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = 'Guardando...';
+      try {
+        const { response, data } = await putJson(PROFILE_ENDPOINT, { nombre: nuevoNombre }, token);
+        if (response.ok) {
+          localStorage.setItem('entrada_nombre', data.user.nombre);
+          alert('Perfil actualizado con éxito');
+          location.reload(); 
+        } else {
+          alert(data.message || 'Error al actualizar el perfil.');
+        }
+      } catch (err) {
+        alert('Error de conexión.');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Guardar Cambios';
+      }
+    });
+
+    // Solicitar Código Contraseña
+    document.getElementById('btnSolicitarCodigoPass')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnSolicitarCodigoPass');
+      btn.disabled = true;
+      btn.innerHTML = 'Enviando...';
+      try {
+        const response = await fetch(REQ_PASS_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (response.ok) {
+          document.getElementById('pasoSolicitarCodigo').classList.add('d-none');
+          document.getElementById('pasoCambiarPassword').classList.remove('d-none');
+        } else {
+          alert(data.message || 'Error al solicitar el código.');
+          btn.disabled = false;
+          btn.innerHTML = 'Solicitar código al correo';
+        }
+      } catch (err) {
+        alert('Error de conexión.');
+        btn.disabled = false;
+        btn.innerHTML = 'Solicitar código al correo';
+      }
+    });
+
+    // Confirmar Nueva Contraseña
+    document.getElementById('btnConfirmarPassword')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnConfirmarPassword');
+      const codigo = document.getElementById('inputCodigoPass').value.trim();
+      const nuevaPassword = document.getElementById('inputNuevaPass').value;
+
+      if (!/^\d{6}$/.test(codigo)) { alert('Ingresa un código de 6 dígitos.'); return; }
+      if (nuevaPassword.length < 8) { alert('La contraseña debe tener al menos 8 caracteres.'); return; }
+
+      btn.disabled = true;
+      btn.innerHTML = 'Verificando...';
+      try {
+        const { response, data } = await postJson(CHANGE_PASS_ENDPOINT, { codigo, nuevaPassword }, token);
+        if (response.ok) {
+          alert('¡Tu contraseña ha sido cambiada de forma segura!');
+          document.getElementById('pasoCambiarPassword').classList.add('d-none');
+          document.getElementById('pasoSolicitarCodigo').classList.remove('d-none');
+          document.getElementById('inputCodigoPass').value = '';
+          document.getElementById('inputNuevaPass').value = '';
+          btn.innerHTML = 'Confirmar y Cambiar Contraseña';
+        } else {
+          alert(data.message || 'El código es incorrecto o expiró.');
+          btn.innerHTML = 'Confirmar y Cambiar Contraseña';
+        }
+      } catch (err) {
+        alert('Error de conexión.');
+        btn.innerHTML = 'Confirmar y Cambiar Contraseña';
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  };
+
+  // =====================================
+  // INICIO
+  // =====================================
   document.addEventListener('DOMContentLoaded', () => {
-    if (localStorage.getItem('entrada_token')) {
+    // Si estamos en Cuenta.html y ya hay token, manda a dashboard
+    if (window.location.pathname.includes('Cuenta.html') && localStorage.getItem('entrada_token')) {
       window.location.replace(AFTER_LOGIN_PAGE);
       return;
     }
 
+    // Manejo de redirección inicial en Cuenta.html
     const params = new URLSearchParams(window.location.search);
     const tab = (params.get('tab') || '').toLowerCase();
     const correoVerificar = (params.get('verificar') || '').trim().toLowerCase();
@@ -392,8 +466,11 @@
       showAlert(refs.registerAlert, 'Tu cuenta aún no está verificada. Escribe el código que te enviamos o pide uno nuevo.', 'info');
     } else if (tab === 'registro' || tab === 'register') {
       showRegisterTab();
-    } else {
+    } else if (refs.tabLoginBtn) {
       showLoginTab();
     }
+
+    // Iniciar funciones de perfil (solo actúan si el HTML de perfil existe)
+    initProfileManagement();
   });
 })();
