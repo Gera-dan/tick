@@ -415,3 +415,125 @@ router.get('/seed', async (req, res) => {
 });
 
 module.exports = router;
+
+// ==========================================
+// GESTIÓN DE PERFIL Y RECUPERACIÓN DE CONTRASEÑA
+// ==========================================
+
+// 1. ACTUALIZAR INFORMACIÓN DEL PERFIL (Con sesión)
+router.put('/api/users/me', requireAuth, async (req, res) => {
+  try {
+    const { nombre } = req.body;
+    if (!nombre || nombre.trim().length < 3) {
+      return res.status(400).json({ message: 'El nombre debe tener al menos 3 caracteres.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    user.nombre = nombre.trim();
+    await user.save();
+
+    return res.status(200).json({ 
+      message: 'Información actualizada correctamente.',
+      user: { _id: user._id, nombre: user.nombre, correo: user.correo }
+    });
+  } catch (error) {
+    console.error('Error en /api/users/me PUT:', error);
+    return res.status(500).json({ message: 'Error al actualizar información.' });
+  }
+});
+
+// 2. SOLICITAR CÓDIGO - OLVIDÉ MI CONTRASEÑA (Sin sesión)
+router.post('/api/users/recuperar-password', verificationRateLimit, async (req, res) => {
+  try {
+    const { correo } = req.body;
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    if (!normalizedCorreo) return res.status(400).json({ message: 'El correo es obligatorio.' });
+
+    const user = await User.findOne({ correo: normalizedCorreo });
+    if (!user) return res.status(404).json({ message: 'No encontramos una cuenta con ese correo.' });
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    user.codigoVerificacion = codigoCifrado;
+    user.codigoExpira = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
+    await user.save();
+
+    await enviarCodigoVerificacion(user.correo, user.nombre, codigo);
+    return res.status(200).json({ message: 'Te hemos enviado un código de recuperación a tu correo.' });
+  } catch (error) {
+    console.error('Error en recuperar-password:', error);
+    return res.status(500).json({ message: 'Error al solicitar el código.' });
+  }
+});
+
+// 3. VALIDAR CÓDIGO Y RESTABLECER CONTRASEÑA (Sin sesión)
+router.post('/api/users/restablecer-password', verificationRateLimit, async (req, res) => {
+  try {
+    const { correo, codigo, nuevaPassword } = req.body;
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    
+    if (!normalizedCorreo || !codigo || !nuevaPassword) return res.status(400).json({ message: 'Faltan datos obligatorios.' });
+    if (nuevaPassword.length < 8) return res.status(400).json({ message: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+
+    const user = await User.findOne({ correo: normalizedCorreo }).select('+codigoVerificacion +codigoExpira');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const esValido = await user.verificarCodigo(codigo);
+    if (!esValido) return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+
+    user.password = nuevaPassword;
+    user.codigoVerificacion = undefined;
+    user.codigoExpira = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: '¡Contraseña restablecida con éxito! Ya puedes iniciar sesión.' });
+  } catch (error) {
+    console.error('Error en restablecer-password:', error);
+    return res.status(500).json({ message: 'Error al restablecer la contraseña.' });
+  }
+});
+
+// 4. SOLICITAR CÓDIGO PARA CAMBIAR CONTRASEÑA (Con sesión iniciada en Dashboard)
+router.post('/api/users/solicitar-cambio-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    user.codigoVerificacion = codigoCifrado;
+    user.codigoExpira = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
+    await user.save();
+
+    await enviarCodigoVerificacion(user.correo, user.nombre, codigo);
+    return res.status(200).json({ message: 'Te hemos enviado un código de seguridad a tu correo.' });
+  } catch (error) {
+    console.error('Error en solicitar-cambio-password:', error);
+    return res.status(500).json({ message: 'Error al enviar el código.' });
+  }
+});
+
+// 5. VALIDAR CÓDIGO Y CAMBIAR CONTRASEÑA (Con sesión iniciada en Dashboard)
+router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const { codigo, nuevaPassword } = req.body;
+    
+    const user = await User.findById(req.user._id).select('+codigoVerificacion +codigoExpira');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    if (!nuevaPassword || nuevaPassword.length < 8) return res.status(400).json({ message: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+
+    const esValido = await user.verificarCodigo(codigo);
+    if (!esValido) return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+
+    user.password = nuevaPassword;
+    user.codigoVerificacion = undefined;
+    user.codigoExpira = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: '¡Contraseña actualizada con éxito!' });
+  } catch (error) {
+    console.error('Error en cambiar-password:', error);
+    return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
+  }
+});

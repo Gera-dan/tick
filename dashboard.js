@@ -403,5 +403,55 @@
       inicializarResenas();
     });
   });
+// LÓGICA DE AJUSTES DE PERFIL (MODAL)
+  document.addEventListener('DOMContentLoaded', () => {
+    const inputNombrePerfil = document.getElementById('inputNuevoNombre');
+    if (inputNombrePerfil) inputNombrePerfil.value = localStorage.getItem('entrada_nombre') || '';
 
+    document.getElementById('btnGuardarPerfil')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnGuardarPerfil');
+      const nombre = inputNombrePerfil.value.trim();
+      if (nombre.length < 3) return alert('Mínimo 3 caracteres.');
+      
+      btn.disabled = true; btn.innerHTML = '...';
+      try {
+        const res = await fetch('/api/users/me', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ nombre }) });
+        if (res.ok) {
+          const data = await res.json();
+          localStorage.setItem('entrada_nombre', data.user.nombre);
+          alert('Perfil actualizado.'); location.reload();
+        } else { alert('Error al actualizar.'); }
+      } catch (err) { alert('Error de conexión.'); }
+      finally { btn.disabled = false; btn.innerHTML = 'Actualizar'; }
+    });
+
+    document.getElementById('btnSolicitarCodigoPass')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnSolicitarCodigoPass');
+      btn.disabled = true; btn.innerHTML = 'Enviando...';
+      try {
+        const res = await fetch('/api/users/solicitar-cambio-password', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+        if (res.ok) {
+          document.getElementById('pasoSolicitarCodigoDash').classList.add('d-none');
+          document.getElementById('pasoCambiarPasswordDash').classList.remove('d-none');
+        } else { alert('Error al solicitar código.'); btn.disabled = false; btn.innerHTML = 'Solicitar código de seguridad'; }
+      } catch (err) { alert('Error de conexión.'); btn.disabled = false; btn.innerHTML = 'Solicitar código de seguridad'; }
+    });
+
+    document.getElementById('btnConfirmarPasswordDash')?.addEventListener('click', async () => {
+      const btn = document.getElementById('btnConfirmarPasswordDash');
+      const codigo = document.getElementById('inputCodigoPassDash').value.trim();
+      const nuevaPassword = document.getElementById('inputNuevaPassDash').value;
+      if (nuevaPassword.length < 8) return alert('Mínimo 8 caracteres.');
+      
+      btn.disabled = true; btn.innerHTML = 'Verificando...';
+      try {
+        const res = await fetch('/api/users/cambiar-password', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` }, body: JSON.stringify({ codigo, nuevaPassword }) });
+        if (res.ok) {
+          alert('¡Contraseña cambiada!'); location.reload();
+        } else { alert('Código incorrecto.'); }
+      } catch (err) { alert('Error de conexión.'); }
+      finally { btn.disabled = false; btn.innerHTML = 'Guardar Nueva Contraseña'; }
+    });
+  });
+  
 })();
