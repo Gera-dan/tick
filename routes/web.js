@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose'); // <--- ¡Esta línea faltaba y era la que mataba a Express!
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
