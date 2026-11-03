@@ -4,10 +4,9 @@ const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const Event = require('../models/Event');
 const User = require('../models/User');
+const Order = require('../models/Order');
 const { enviarCodigoVerificacion } = require('../config/mailer');
 const { crearToken, requireAuth } = require('../config/auth');
-const Order = require('../models/Order');
-const { requireAuth } = require('../config/auth');
 
 // Cuánto dura vivo el código antes de caducar
 const CODIGO_VIGENCIA_MS = 15 * 60 * 1000; // 15 minutos
