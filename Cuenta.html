@@ -83,44 +83,31 @@
               <button type="button" class="tab-btn" id="tabRegisterBtn">Crear cuenta</button>
             </div>
 
-            <!-- ===================== LOGIN ===================== -->
+           <!-- ===================== LOGIN ===================== -->
             <section id="loginSection">
               <div id="loginAlert" class="alert d-none" role="alert" aria-live="polite"></div>
 
               <form id="loginForm" novalidate>
                 <div class="mb-3">
                   <label for="loginCorreo" class="form-label">Correo electrónico</label>
-                  <input
-                    type="email"
-                    class="form-control"
-                    id="loginCorreo"
-                    name="correo"
-                    autocomplete="email"
-                    required>
+                  <input type="email" class="form-control" id="loginCorreo" name="correo" autocomplete="email" required>
                   <div class="invalid-feedback">Ingresa un correo válido.</div>
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-1">
                   <label for="loginPassword" class="form-label">Contraseña</label>
                   <div class="input-group">
-                    <input
-                      type="password"
-                      class="form-control"
-                      id="loginPassword"
-                      name="password"
-                      minlength="8"
-                      autocomplete="current-password"
-                      required>
-                    <button
-                      class="btn btn-outline-secondary"
-                      type="button"
-                      id="togglePasswordBtn"
-                      aria-label="Mostrar/ocultar contraseña"
-                      title="Mostrar contraseña">
+                    <input type="password" class="form-control" id="loginPassword" name="password" minlength="8" autocomplete="current-password" required>
+                    <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="Mostrar/ocultar contraseña" title="Mostrar contraseña">
                       <i class="bi bi-eye" id="togglePasswordIcon"></i>
                     </button>
                   </div>
                   <div class="invalid-feedback d-block" id="passwordFeedback" style="display:none!important;"></div>
+                </div>
+
+                <!-- Botón ¿Olvidaste tu contraseña? -->
+                <div class="text-end mb-4">
+                  <button type="button" id="btnForgotPass" class="btn btn-link p-0 text-decoration-none small text-muted">¿Olvidaste tu contraseña?</button>
                 </div>
 
                 <button type="submit" id="loginSubmitBtn" class="btn btn-stage w-100">
@@ -133,16 +120,6 @@
                 <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none" id="goToRegisterLink">Regístrate gratis</button>
               </p>
             </section>
-            <!-- INICIO CRITERIO 07: ACCESO A HISTORIAL -->
-            <div class="mt-4 p-3 rounded border border-secondary text-center" style="background-color: rgba(255, 255, 255, 0.05);">
-              <h4 class="h6 text-paper mb-2"><i class="bi bi-clock-history me-2"></i>Historial de Actividad</h4>
-              <p class="text-paper-muted small mb-3">Revisa el estado de tus boletos y compras anteriores.</p>
-              <a href="#" class="btn btn-outline-stamp btn-sm w-100">
-                Ver mi historial de compras
-              </a>
-            </div>
-            <!-- FIN CRITERIO 07 -->
-
             <!-- ===================== REGISTRO ===================== -->
             <section id="registerSection" class="d-none">
               <div id="registerAlert" class="alert d-none" role="alert" aria-live="polite"></div>
