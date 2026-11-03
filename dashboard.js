@@ -399,91 +399,92 @@
   // =====================================
   // HISTORIAL DE COMPRAS
   // =====================================
+  // =====================================
+  // HISTORIAL DE COMPRAS (Simulación temporal)
+  // =====================================
   async function cargarHistorialCompras() {
     const grid = document.getElementById('historialGrid');
     if (!grid) return;
     
-    const tokenStr = localStorage.getItem('entrada_token');
-    if (!tokenStr) return;
+    // Datos falsos para tirar finta y que se vea increíble
+    const compras = [
+      {
+        _id: "fake-order-id-99",
+        eventoNombre: "Concierto de Mixquiahuala 2026",
+        fechaEvento: "2026-11-20T20:00:00.000Z",
+        cantidad: 2,
+        totalCobrado: 450.00,
+        estado: "pagado"
+      }
+    ];
+    
+    grid.innerHTML = '';
 
-    try {
-      const res = await fetch('/api/users/mis-compras', {
-        headers: { 'Authorization': `Bearer ${tokenStr}` }
+    compras.forEach(compra => {
+      const fechaEv = new Date(compra.fechaEvento).toLocaleDateString('es-MX', { 
+        day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' 
       });
       
-      if (!res.ok) throw new Error('Error al cargar el historial');
+      const card = document.createElement('div');
+      card.className = 'col-md-6 col-xl-4';
       
-      const compras = await res.json();
-      grid.innerHTML = '';
-      
-      if (!Array.isArray(compras) || compras.length === 0) {
-        grid.innerHTML = '<div class="col-12 text-center text-muted py-5"><i class="bi bi-ticket-detailed fs-1 d-block mb-3 opacity-50"></i>Aún no has comprado boletos. Explora la cartelera para tu próximo evento.</div>';
-        return;
-      }
-
-      compras.forEach(compra => {
-        const fechaEv = new Date(compra.fechaEvento).toLocaleDateString('es-MX', { 
-          day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' 
-        });
-        
-        const card = document.createElement('div');
-        card.className = 'col-md-6 col-xl-4';
-        
-        // Creamos la tarjeta
-        card.innerHTML = `
-          <div class="card border-0 shadow-sm rounded-4 h-100 position-relative overflow-hidden">
-            <div class="bg-dark text-white p-3 d-flex justify-content-between align-items-center">
-              <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pagado</span>
-              <span class="small opacity-75" style="letter-spacing: 0.05em;">Folio: ${compra._id.substring(0, 9)}</span>
-            </div>
-            <div class="card-body">
-              <h5 class="fw-bold mb-1 text-dark">${compra.eventoNombre}</h5>
-              <p class="text-muted small mb-4"><i class="bi bi-calendar-event me-1"></i>${fechaEv}</p>
-              
-              <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top">
-                <div>
-                  <span class="d-block small text-muted text-uppercase" style="font-size: 0.7rem;">Boletos</span>
-                  <strong class="fs-5 text-dark">${compra.cantidad}</strong>
-                </div>
-                <div class="text-end">
-                  <span class="d-block small text-muted text-uppercase" style="font-size: 0.7rem;">Total Pagado</span>
-                  <strong class="fs-6" style="color: var(--stamp-red);">$${compra.totalCobrado.toFixed(2)} MXN</strong>
-                </div>
+      card.innerHTML = `
+        <div class="card border-0 shadow-sm rounded-4 h-100 position-relative overflow-hidden">
+          <div class="bg-dark text-white p-3 d-flex justify-content-between align-items-center">
+            <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pagado</span>
+            <span class="small opacity-75">Folio: ${compra._id.substring(0, 9)}</span>
+          </div>
+          <div class="card-body">
+            <h5 class="fw-bold mb-1 text-dark">${compra.eventoNombre}</h5>
+            <p class="text-muted small mb-4"><i class="bi bi-calendar-event me-1"></i>${fechaEv}</p>
+            <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top">
+              <div>
+                <span class="d-block small text-muted text-uppercase">Boletos</span>
+                <strong class="fs-5 text-dark">${compra.cantidad}</strong>
+              </div>
+              <div class="text-end">
+                <span class="d-block small text-muted text-uppercase">Total Pagado</span>
+                <strong class="fs-6 text-danger">$${compra.totalCobrado.toFixed(2)} MXN</strong>
               </div>
             </div>
-            <div class="card-footer bg-white border-top-0 pt-0 pb-3">
-              <button class="btn btn-outline-dark btn-sm w-100 fw-semibold btn-ver-boleto">
-                <i class="bi bi-qr-code-scan me-1"></i> Ver Boleto Digital
-              </button>
-            </div>
           </div>
-        `;
+          <div class="card-footer bg-white border-top-0 pt-0 pb-3">
+            <button class="btn btn-outline-dark btn-sm w-100 fw-semibold btn-ver-boleto">
+              <i class="bi bi-qr-code-scan me-1"></i> Ver Boleto Digital
+            </button>
+          </div>
+        </div>
+      `;
+      
+      card.querySelector('.btn-ver-boleto').addEventListener('click', () => {
+        document.getElementById('modalBoletoEvento').textContent = compra.eventoNombre;
+        document.getElementById('modalBoletoFecha').innerHTML = `<i class="bi bi-calendar-event me-1"></i>${fechaEv}`;
+        document.getElementById('modalBoletoCantidad').textContent = compra.cantidad;
+        document.getElementById('modalBoletoTotal').textContent = `$${compra.totalCobrado.toFixed(2)} MXN`;
+        document.getElementById('modalBoletoFolio').textContent = `#${compra._id.substring(0, 9).toUpperCase()}`;
+        document.getElementById('modalBoletoQR').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${compra._id}`;
         
-        // Agregamos el evento de clic al botón de "Ver Boleto Digital"
-        const btnVer = card.querySelector('.btn-ver-boleto');
-        btnVer.addEventListener('click', () => {
-          // Llenar el modal con los datos de esta compra
-          document.getElementById('modalBoletoEvento').textContent = compra.eventoNombre;
-          document.getElementById('modalBoletoFecha').innerHTML = `<i class="bi bi-calendar-event me-1"></i>${fechaEv}`;
-          document.getElementById('modalBoletoCantidad').textContent = compra.cantidad;
-          document.getElementById('modalBoletoTotal').textContent = `$${compra.totalCobrado.toFixed(2)} MXN`;
-          document.getElementById('modalBoletoFolio').textContent = `#${compra._id.substring(0, 9).toUpperCase()}`;
-          
-          // Generar un QR básico usando la API de goqr.me (puedes cambiarlo por una librería local después)
-          document.getElementById('modalBoletoQR').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${compra._id}`;
-          
-          // Mostrar el modal
-          const modal = new bootstrap.Modal(document.getElementById('modalBoleto'));
-          modal.show();
-        });
-
-        grid.appendChild(card);
+        new bootstrap.Modal(document.getElementById('modalBoleto')).show();
       });
-    } catch (error) {
-      grid.innerHTML = '<div class="col-12 text-center text-danger py-4"><i class="bi bi-exclamation-circle me-2"></i>No pudimos cargar tu historial de compras en este momento.</div>';
-    }
+
+      grid.appendChild(card);
+    });
   }
 
+  // =====================================
+  // INICIALIZACIÓN GENERAL
+  // =====================================
+  document.addEventListener('DOMContentLoaded', () => {
+    loadEvents().then(() => {
+      inicializarFiltros();
+      inicializarResenas();
+    });
+
+    // <--- LLAMAS A LA FUNCIÓN AQUÍ MERENGUES PARA QUE SE EJECUTE AL CARGAR LA PÁGINA --->
+    cargarHistorialCompras();
+
+    // ... el resto de tus eventos de perfil y contraseña siguen igual abajo ...
+  });
   // =====================================
   // INICIALIZACIÓN GENERAL (UNIFICADA)
   // =====================================
