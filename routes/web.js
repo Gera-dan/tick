@@ -44,7 +44,13 @@ const verificationRateLimit = rateLimit({
 
 router.get('/api/events', async (req, res) => {
   try {
-    const events = await Event.find().sort({ fechaHora: 1 });
+    const fechaActual = new Date();
+    
+    // Solo busca eventos donde fechaHora sea mayor o igual a la fecha y hora actual
+    const events = await Event.find({
+      fechaHora: { $gte: fechaActual }
+    }).sort({ fechaHora: 1 }); // 1 para ordenar del más cercano al más lejano en el tiempo
+    
     return res.status(200).json(events);
   } catch (error) {
     return res.status(500).json({ message: 'Error al obtener los eventos', error: error.message });
