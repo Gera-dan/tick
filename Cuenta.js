@@ -444,58 +444,120 @@
       }
     });
   };
+// =====================================================================
+  // RECUPERACIÓN DE CONTRASEÑA (DESDE EL LOGIN)
+  // =====================================================================
+  let correoRecuperacion = '';
 
-  // =====================================
-  // INICIO
-  // =====================================
-  // LÓGICA DE RECUPERACIÓN DE CONTRASEÑA
-  const recoverSection = document.getElementById('recoverSection');
-  const loginSection = document.getElementById('loginSection');
-  const accountTabs = document.getElementById('accountTabs');
-  let recoverCorreoVal = '';
-
+  // 1. Mostrar la pantalla de recuperación al dar clic en "¿Olvidaste tu contraseña?"
   document.getElementById('btnForgotPass')?.addEventListener('click', () => {
-    accountTabs.classList.add('d-none');
-    loginSection.classList.add('d-none');
-    document.getElementById('registerSection').classList.add('d-none');
-    recoverSection.classList.remove('d-none');
+    if (refs.accountTabs) refs.accountTabs.classList.add('d-none');
+    if (refs.loginSection) refs.loginSection.classList.add('d-none');
+    if (refs.registerSection) refs.registerSection.classList.add('d-none');
+    
+    const recoverSection = document.getElementById('recoverSection');
+    if (recoverSection) recoverSection.classList.remove('d-none');
+    
     document.getElementById('recoverEmailForm').classList.remove('d-none');
     document.getElementById('recoverPassForm').classList.add('d-none');
-    document.getElementById('accountTitle').textContent = 'Ayuda con tu cuenta';
-    document.getElementById('accountLead').textContent = 'Restablece tu contraseña de forma segura.';
+    
+    // Ocultar el "Volver al inicio" del layout principal
+    const volverInicioBtn = document.querySelector('article > p:last-child');
+    if (volverInicioBtn) volverInicioBtn.classList.add('d-none');
+
+    if (refs.title) refs.title.textContent = 'Ayuda con tu cuenta';
+    if (refs.lead) refs.lead.textContent = 'Restablece tu contraseña de forma segura.';
+    
+    const alertEl = document.getElementById('recoverAlert');
+    if (alertEl) { alertEl.classList.add('d-none'); alertEl.textContent = ''; }
   });
 
-  document.getElementById('backToLoginBtn')?.addEventListener('click', () => location.reload());
+  // Botón para volver al Login
+  document.getElementById('backToLoginBtn')?.addEventListener('click', () => {
+    location.reload(); 
+  });
 
+  // 2. Enviar el correo y solicitar el código
   document.getElementById('recoverEmailForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('recoverEmailBtn');
-    recoverCorreoVal = document.getElementById('recoverCorreo').value.trim().toLowerCase();
-    btn.disabled = true; btn.innerHTML = 'Enviando...';
+    const inputCorreo = document.getElementById('recoverCorreo');
+    const alertEl = document.getElementById('recoverAlert');
+    
+    correoRecuperacion = inputCorreo.value.trim().toLowerCase();
+    
+    btn.disabled = true; 
+    btn.innerHTML = 'Enviando...';
+    
     try {
-      const { response } = await postJson('/api/users/recuperar-password', { correo: recoverCorreoVal });
+      const response = await fetch('/api/users/recuperar-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo: correoRecuperacion })
+      });
+      
+      const data = await response.json().catch(() => ({}));
+      
       if (response.ok) {
         document.getElementById('recoverEmailForm').classList.add('d-none');
         document.getElementById('recoverPassForm').classList.remove('d-none');
-      } else { alert('No pudimos enviar el código. Verifica el correo.'); }
-    } catch (err) { alert('Error de conexión.'); }
-    finally { btn.disabled = false; btn.innerHTML = '<i class="bi bi-envelope me-1"></i> Enviar código'; }
+        if (alertEl) alertEl.classList.add('d-none');
+      } else { 
+        alertEl.textContent = data.message || 'No pudimos enviar el código. Verifica el correo.';
+        alertEl.className = 'alert alert-warning mb-3';
+      }
+    } catch (err) { 
+      alertEl.textContent = 'Error de conexión con el servidor.';
+      alertEl.className = 'alert alert-danger mb-3';
+    } finally { 
+      btn.disabled = false; 
+      btn.innerHTML = '<i class="bi bi-envelope me-1"></i> Enviar código'; 
+    }
   });
 
+  // 3. Validar el código y guardar la nueva contraseña
   document.getElementById('recoverPassForm')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = document.getElementById('recoverPassBtn');
-    const codigo = document.getElementById('recoverCodigo').value.trim();
-    const nuevaPassword = document.getElementById('recoverNuevaPass').value;
-    if (nuevaPassword.length < 8) return alert('Mínimo 8 caracteres.');
+    const codigoInput = document.getElementById('recoverCodigo');
+    const passInput = document.getElementById('recoverNuevaPass');
+    const alertEl = document.getElementById('recoverAlert');
     
-    btn.disabled = true; btn.innerHTML = 'Guardando...';
+    const codigo = codigoInput.value.trim();
+    const nuevaPassword = passInput.value;
+    
+    if (nuevaPassword.length < 8) {
+      alertEl.textContent = 'La contraseña debe tener al menos 8 caracteres.';
+      alertEl.className = 'alert alert-warning mb-3';
+      return; 
+    }
+    
+    btn.disabled = true; 
+    btn.innerHTML = 'Guardando...';
+    
     try {
-      const { response } = await postJson('/api/users/restablecer-password', { correo: recoverCorreoVal, codigo, nuevaPassword });
-      if (response.ok) { alert('¡Contraseña restablecida con éxito!'); location.reload(); }
-      else { alert('Código incorrecto o expirado.'); }
-    } catch (err) { alert('Error de conexión.'); }
-    finally { btn.disabled = false; btn.innerHTML = 'Guardar nueva contraseña'; }
+      const response = await fetch('/api/users/restablecer-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ correo: correoRecuperacion, codigo, nuevaPassword })
+      });
+      
+      const data = await response.json().catch(() => ({}));
+      
+      if (response.ok) { 
+        alert('¡Contraseña restablecida con éxito!'); 
+        location.reload(); 
+      } else { 
+        alertEl.textContent = data.message || 'Código incorrecto o expirado.';
+        alertEl.className = 'alert alert-danger mb-3';
+      }
+    } catch (err) { 
+      alertEl.textContent = 'Error de conexión con el servidor.';
+      alertEl.className = 'alert alert-danger mb-3';
+    } finally { 
+      btn.disabled = false; 
+      btn.innerHTML = 'Guardar nueva contraseña'; 
+    }
   });
   
   document.addEventListener('DOMContentLoaded', () => {
