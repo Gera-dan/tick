@@ -542,3 +542,5 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
     return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
   }
 });
+
+module.exports = router;
