@@ -35,7 +35,8 @@ const USE_BACKEND = true;
       'org-btn-label', 'org-form-error', 'org-desc-counter', 'org-presets', 'org-modal-success',
       'org-success-name', 'org-success-summary', 'org-success-id', 'org-success-link', 'org-btn-copy', 'org-btn-another',
       'org-modal-terms', 'org-terms-body', 'org-terms-progress', 'org-terms-hint',
-      'org-btn-terms-accept', 'org-btn-terms-decline'
+      'org-btn-terms-accept', 'org-btn-terms-decline',
+      'org-success-icon', 'org-verify-msg', 'org-verify-spinner', 'org-success-actions'
     ].forEach((id) => { refs[id] = $(id); });
   }
 
@@ -295,6 +296,70 @@ const USE_BACKEND = true;
     }
   }
 
+  // ---------- Verificación con la XIAO ----------
+  let verifyTimer = null;
+
+  function stopVerifyPolling() {
+    if (verifyTimer) { clearInterval(verifyTimer); verifyTimer = null; }
+  }
+
+  // estado: 'pendiente' | 'verificado' | 'rechazado' | 'sin-id'
+  function setVerifyUI(estado) {
+    const icon = refs['org-success-icon'];
+    const title = $('orgModalTitle');
+    const msg = refs['org-verify-msg'];
+    const spinner = refs['org-verify-spinner'];
+    const actions = refs['org-success-actions'];
+
+    if (estado === 'verificado') {
+      icon.className = 'bi bi-patch-check-fill org-success-icon';
+      title.textContent = '¡Evento verificado y publicado!';
+      msg.textContent = 'Tu evento ya aparece en la cartelera.';
+      spinner.classList.add('d-none');
+      actions.classList.remove('d-none');
+    } else if (estado === 'rechazado') {
+      icon.className = 'bi bi-x-circle-fill org-success-icon';
+      title.textContent = 'Evento no verificado';
+      msg.textContent = 'No pudimos verificar tu evento. Contáctanos para revisarlo.';
+      spinner.classList.add('d-none');
+      actions.classList.add('d-none');
+    } else if (estado === 'sin-id') {
+      icon.className = 'bi bi-hourglass-split org-success-icon';
+      title.textContent = 'Evento enviado: falta verificarlo';
+      msg.textContent = 'No pudimos consultar el estado automáticamente. Acércate al kiosko de verificación.';
+      spinner.classList.add('d-none');
+      actions.classList.add('d-none');
+    } else {
+      icon.className = 'bi bi-hourglass-split org-success-icon';
+      title.textContent = 'Evento enviado: falta verificarlo';
+      msg.textContent = 'Acércate al kiosko de verificación y muestra el objeto a la cámara. Esta ventana se actualiza sola.';
+      spinner.classList.remove('d-none');
+      actions.classList.add('d-none');
+    }
+  }
+
+  function startVerifyPolling(id) {
+    stopVerifyPolling();
+    if (!id) { setVerifyUI('sin-id'); return; }
+    setVerifyUI('pendiente');
+
+    const check = async () => {
+      try {
+        const res = await fetch('/api/events/' + encodeURIComponent(id) + '/estado');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.estado === 'verificado' || data.estado === 'rechazado') {
+          stopVerifyPolling();
+          setVerifyUI(data.estado);
+        }
+      } catch (err) {
+        console.error('[crear-evento] No se pudo consultar la verificación:', err);
+      }
+    };
+    check();
+    verifyTimer = setInterval(check, 3000);
+  }
+
   // ---------- Modal de éxito ----------
   const shareUrl = (id) => new URL('evento.html?id=' + encodeURIComponent(id), window.location.href).href;
 
@@ -307,6 +372,7 @@ const USE_BACKEND = true;
     refs['org-success-id'].textContent = id || (USE_BACKEND ? 'no devuelto por la API' : 'modo demostración');
     refs['org-success-link'].href = id ? 'evento.html?id=' + encodeURIComponent(id) : 'index.html#comprador';
     refs['org-btn-copy'].disabled = !id;
+    if (USE_BACKEND) startVerifyPolling(id); else setVerifyUI('verificado');
     state.modal.show();
   }
 
@@ -323,6 +389,7 @@ const USE_BACKEND = true;
   }
 
   function resetAll() {
+    stopVerifyPolling();
     refs['org-form-create'].reset();
     refs['org-form-create'].querySelectorAll('.is-valid, .is-invalid').forEach((el) => el.classList.remove('is-valid', 'is-invalid'));
     state.presetSrc = '';

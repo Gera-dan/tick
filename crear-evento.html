@@ -373,15 +373,21 @@
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content text-center p-3">
         <div class="modal-body">
-          <i class="bi bi-patch-check-fill org-success-icon"></i>
-          <h2 class="org-h mt-2" id="orgModalTitle">¡Publicado con éxito!</h2>
+          <i class="bi bi-hourglass-split org-success-icon" id="org-success-icon"></i>
+          <h2 class="org-h mt-2" id="orgModalTitle">Evento enviado: falta verificarlo</h2>
           <p class="fw-semibold mb-1" id="org-success-name"></p>
           <p class="small text-muted mb-1" id="org-success-summary"></p>
           <p class="small text-muted mb-3">ID: <code id="org-success-id"></code></p>
-          <div class="d-grid gap-2">
+          <div class="mb-3">
+            <div class="spinner-border spinner-border-sm me-2" id="org-verify-spinner" role="status" aria-hidden="true"></div>
+            <span class="small" id="org-verify-msg" aria-live="polite">Acércate al kiosko de verificación y muestra el objeto a la cámara. Esta ventana se actualiza sola.</span>
+          </div>
+          <div class="d-grid gap-2 d-none" id="org-success-actions">
             <a class="btn btn-stamp" href="index.html#comprador">Ver en cartelera</a>
             <a class="btn btn-stage" id="org-success-link" href="#">Ver página de venta</a>
             <button type="button" class="btn btn-outline-stamp" id="org-btn-copy"><i class="bi bi-clipboard me-1"></i>Copiar enlace para compartir</button>
+          </div>
+          <div class="d-grid gap-2 mt-2">
             <button type="button" class="btn btn-link text-muted" id="org-btn-another">Publicar otro evento</button>
           </div>
         </div>
