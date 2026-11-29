@@ -5,6 +5,10 @@ const Event = require('../models/Event');
 
 const router = express.Router();
 
+// Un evento pendiente solo espera a la XIAO este tiempo. Pasado ese plazo se ignora,
+// así un evento viejo o de prueba nunca bloquea a los nuevos.
+const VENTANA_VERIFICACION_MS = 15 * 60 * 1000; // 15 minutos
+
 // Solo la XIAO (con la clave del .env) puede usar estas rutas
 function checkDevice(req, res, next) {
   const key = Buffer.from(req.get('x-device-key') || '');
@@ -18,8 +22,12 @@ function checkDevice(req, res, next) {
 // La XIAO pregunta: ¿hay algún evento esperando verificación?
 router.get('/xiao/siguiente', checkDevice, async (req, res) => {
   try {
-    const ev = await Event.findOne({ estadoVerificacion: 'pendiente' })
-      .sort({ createdAt: 1 })
+    // Toma el pendiente MÁS RECIENTE (el del organizador que está frente al kiosko)
+    const ev = await Event.findOne({
+      estadoVerificacion: 'pendiente',
+      createdAt: { $gte: new Date(Date.now() - VENTANA_VERIFICACION_MS) },
+    })
+      .sort({ createdAt: -1 })
       .select('_id nombre');
     res.json(ev ? { hay: true, id: String(ev._id), nombre: ev.nombre } : { hay: false });
   } catch {
