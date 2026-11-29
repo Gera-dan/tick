@@ -39,6 +39,16 @@ const eventSchema = new mongoose.Schema(
       type: String, // URL de la imagen del evento
       default: '',
     },
+    // --- Verificación con la XIAO ---
+    estadoVerificacion: {
+      type: String,
+      enum: ['pendiente', 'verificado', 'rechazado'],
+      default: 'pendiente',
+      index: true,
+    },
+    verificadoEn: {
+      type: Date,
+    },
   },
   {
     timestamps: true, // agrega createdAt y updatedAt automáticamente
