@@ -48,9 +48,11 @@ router.get('/api/events', async (req, res) => {
   try {
     const fechaActual = new Date();
     
-    // Solo busca eventos donde fechaHora sea mayor o igual a la fecha y hora actual
+    // Solo eventos futuros Y ya verificados con la XIAO.
+    // (Los eventos viejos que no tienen el campo se consideran verificados.)
     const events = await Event.find({
-      fechaHora: { $gte: fechaActual }
+      fechaHora: { $gte: fechaActual },
+      estadoVerificacion: { $nin: ['pendiente', 'rechazado'] }
     }).sort({ fechaHora: 1 }); // 1 para ordenar del más cercano al más lejano en el tiempo
     
     return res.status(200).json(events);
@@ -61,7 +63,20 @@ router.get('/api/events', async (req, res) => {
 
 router.post('/api/events', async (req, res) => {
   try {
-    const nuevoEvento = await Event.create(req.body);
+    // Solo se aceptan estos campos. El estado de verificación lo decide el servidor,
+    // nunca el navegador: todo evento nuevo nace 'pendiente' hasta que la XIAO lo verifique.
+    const b = req.body || {};
+    const nuevoEvento = await Event.create({
+      nombre: b.nombre,
+      categoria: b.categoria,
+      fechaHora: b.fechaHora,
+      ubicacion: b.ubicacion,
+      descripcion: b.descripcion,
+      precioBoleto: b.precioBoleto,
+      cantidadBoletos: b.cantidadBoletos,
+      imagen: b.imagen,
+      estadoVerificacion: 'pendiente',
+    });
     return res.status(201).json(nuevoEvento);
   } catch (error) {
     return res.status(400).json({ message: 'Error al crear el evento', error: error.message });

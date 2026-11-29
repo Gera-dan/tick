@@ -82,6 +82,15 @@ pagosRouter.post('/api/pagos/crear-sesion', pagoRateLimit, requireAuth, async (r
 
     if (!evento) return res.status(404).json({ message: 'El evento no existe.' });
 
+    // Solo se venden eventos verificados (los viejos sin el campo cuentan como verificados)
+    const estaVerificado = await Event.exists({
+      _id: evento._id,
+      estadoVerificacion: { $nin: ['pendiente', 'rechazado'] },
+    });
+    if (!estaVerificado) {
+      return res.status(403).json({ message: 'Este evento aún no está verificado.' });
+    }
+
     if (new Date(evento.fechaHora).getTime() < Date.now()) {
       return res.status(400).json({ message: 'Este evento ya ocurrió.' });
     }
