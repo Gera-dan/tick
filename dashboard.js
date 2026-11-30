@@ -397,94 +397,149 @@
   // --- FIN LÓGICA DE RESEÑAS ---
 
   // =====================================
-  // HISTORIAL DE COMPRAS
+  // HISTORIAL DE COMPRAS (datos reales: /api/users/mis-compras)
   // =====================================
-  // =====================================
-  // HISTORIAL DE COMPRAS (Simulación temporal)
-  // =====================================
+  function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (c) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+    ));
+  }
+
+  function formatMXN(amount) {
+    return `$${Number(amount || 0).toFixed(2)} MXN`;
+  }
+
+  function formatFechaLarga(value) {
+    const d = new Date(value);
+    if (!value || Number.isNaN(d.getTime())) return 'Fecha por confirmar';
+    return d.toLocaleDateString('es-MX', {
+      day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
+  }
+
+  function setHistorialMensaje(grid, html) {
+    grid.innerHTML = `<div class="col-12 text-center text-muted py-4">${html}</div>`;
+  }
+
+  // Abre el modal con un QR por cada boleto de la compra
+  function abrirBoleto(compra) {
+    document.getElementById('modalBoletoEvento').textContent = compra.eventoNombre;
+    document.getElementById('modalBoletoFecha').innerHTML =
+      `<i class="bi bi-calendar-event me-1"></i>${escapeHtml(formatFechaLarga(compra.fechaEvento))}`;
+    document.getElementById('modalBoletoCantidad').textContent = compra.cantidad;
+    document.getElementById('modalBoletoTotal').textContent = formatMXN(compra.totalCobrado);
+    document.getElementById('modalBoletoFolio').textContent =
+      compra.folio || `#${String(compra._id).slice(-6).toUpperCase()}`;
+
+    const contenedor = document.getElementById('modalBoletoQRs');
+    contenedor.innerHTML = '';
+
+    const codigos = Array.isArray(compra.boletos) ? compra.boletos : [];
+    if (codigos.length === 0) {
+      contenedor.innerHTML = '<p class="text-muted small mb-0">Tus códigos aún se están generando. Revisa tu correo en unos minutos.</p>';
+    }
+
+    codigos.forEach((codigo, i) => {
+      const item = document.createElement('div');
+      item.className = 'text-center';
+
+      const img = document.createElement('img');
+      img.src = `/api/boletos/qr/${encodeURIComponent(codigo)}.png`;
+      img.alt = `Código QR del boleto ${i + 1}`;
+      img.className = 'border p-2 rounded';
+      img.style.width = '150px';
+      img.style.height = '150px';
+
+      const etiqueta = document.createElement('div');
+      etiqueta.className = 'small text-muted mt-1';
+      etiqueta.textContent = `Boleto ${i + 1} de ${codigos.length}`;
+
+      const cod = document.createElement('div');
+      cod.className = 'small';
+      cod.style.fontFamily = 'monospace';
+      cod.textContent = codigo;
+
+      item.append(img, etiqueta, cod);
+      contenedor.appendChild(item);
+    });
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modalBoleto')).show();
+  }
+
   async function cargarHistorialCompras() {
     const grid = document.getElementById('historialGrid');
     if (!grid) return;
-    
-    // Datos falsos para tirar finta y que se vea increíble
-    const compras = [
-      {
-        _id: "fake-order-id-99",
-        eventoNombre: "Concierto de Mixquiahuala 2026",
-        fechaEvento: "2026-11-20T20:00:00.000Z",
-        cantidad: 2,
-        totalCobrado: 450.00,
-        estado: "pagado"
+
+    let compras = [];
+    try {
+      const res = await fetch('/api/users/mis-compras', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        localStorage.removeItem('entrada_token');
+        window.location.replace('Cuenta.html');
+        return;
       }
-    ];
-    
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      compras = await res.json();
+    } catch (error) {
+      console.error('[Dashboard] No se pudo cargar el historial:', error);
+      setHistorialMensaje(grid, '<i class="bi bi-exclamation-triangle me-1"></i> No pudimos cargar tus compras. Inténtalo más tarde.');
+      return;
+    }
+
+    if (!Array.isArray(compras) || compras.length === 0) {
+      setHistorialMensaje(grid, 'Aún no tienes boletos comprados. <a href="index.html#comprador">Ver la cartelera</a>');
+      return;
+    }
+
     grid.innerHTML = '';
 
-    compras.forEach(compra => {
-      const fechaEv = new Date(compra.fechaEvento).toLocaleDateString('es-MX', { 
-        day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' 
-      });
-      
+    compras.forEach((compra) => {
+      const folio = compra.folio || `#${String(compra._id).slice(-6).toUpperCase()}`;
+      const ubicacion = compra.ubicacion
+        ? `<p class="text-muted small mb-1"><i class="bi bi-geo-alt me-1"></i>${escapeHtml(compra.ubicacion)}</p>`
+        : '';
+
       const card = document.createElement('div');
       card.className = 'col-md-6 col-xl-4';
-      
+
       card.innerHTML = `
         <div class="card border-0 shadow-sm rounded-4 h-100 position-relative overflow-hidden">
           <div class="bg-dark text-white p-3 d-flex justify-content-between align-items-center">
             <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Pagado</span>
-            <span class="small opacity-75">Folio: ${compra._id.substring(0, 9)}</span>
+            <span class="small opacity-75">Folio: ${escapeHtml(folio)}</span>
           </div>
           <div class="card-body">
-            <h5 class="fw-bold mb-1 text-dark">${compra.eventoNombre}</h5>
-            <p class="text-muted small mb-4"><i class="bi bi-calendar-event me-1"></i>${fechaEv}</p>
+            <h5 class="fw-bold mb-1 text-dark">${escapeHtml(compra.eventoNombre)}</h5>
+            <p class="text-muted small mb-1"><i class="bi bi-calendar-event me-1"></i>${escapeHtml(formatFechaLarga(compra.fechaEvento))}</p>
+            ${ubicacion}
             <div class="d-flex justify-content-between align-items-end mt-auto pt-3 border-top">
               <div>
                 <span class="d-block small text-muted text-uppercase">Boletos</span>
-                <strong class="fs-5 text-dark">${compra.cantidad}</strong>
+                <strong class="fs-5 text-dark">${escapeHtml(compra.cantidad)}</strong>
               </div>
               <div class="text-end">
                 <span class="d-block small text-muted text-uppercase">Total Pagado</span>
-                <strong class="fs-6 text-danger">$${compra.totalCobrado.toFixed(2)} MXN</strong>
+                <strong class="fs-6 text-danger">${escapeHtml(formatMXN(compra.totalCobrado))}</strong>
               </div>
             </div>
           </div>
           <div class="card-footer bg-white border-top-0 pt-0 pb-3">
             <button class="btn btn-outline-dark btn-sm w-100 fw-semibold btn-ver-boleto">
-              <i class="bi bi-qr-code-scan me-1"></i> Ver Boleto Digital
+              <i class="bi bi-qr-code-scan me-1"></i> Ver Boletos
             </button>
           </div>
         </div>
       `;
-      
-      card.querySelector('.btn-ver-boleto').addEventListener('click', () => {
-        document.getElementById('modalBoletoEvento').textContent = compra.eventoNombre;
-        document.getElementById('modalBoletoFecha').innerHTML = `<i class="bi bi-calendar-event me-1"></i>${fechaEv}`;
-        document.getElementById('modalBoletoCantidad').textContent = compra.cantidad;
-        document.getElementById('modalBoletoTotal').textContent = `$${compra.totalCobrado.toFixed(2)} MXN`;
-        document.getElementById('modalBoletoFolio').textContent = `#${compra._id.substring(0, 9).toUpperCase()}`;
-        document.getElementById('modalBoletoQR').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${compra._id}`;
-        
-        new bootstrap.Modal(document.getElementById('modalBoleto')).show();
-      });
 
+      card.querySelector('.btn-ver-boleto').addEventListener('click', () => abrirBoleto(compra));
       grid.appendChild(card);
     });
   }
 
-  // =====================================
-  // INICIALIZACIÓN GENERAL
-  // =====================================
-  document.addEventListener('DOMContentLoaded', () => {
-    loadEvents().then(() => {
-      inicializarFiltros();
-      inicializarResenas();
-    });
-
-    // <--- LLAMAS A LA FUNCIÓN AQUÍ MERENGUES PARA QUE SE EJECUTE AL CARGAR LA PÁGINA --->
-    cargarHistorialCompras();
-
-    // ... el resto de tus eventos de perfil y contraseña siguen igual abajo ...
-  });
   // =====================================
   // INICIALIZACIÓN GENERAL (UNIFICADA)
   // =====================================

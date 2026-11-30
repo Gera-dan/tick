@@ -415,25 +415,25 @@ router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, a
 // @desc    Obtener el historial de boletos pagados por el usuario
 router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
   try {
-    const userId = req.user?._id || req.user?.id || req.user?.userId || req.usuario?._id || req.usuario?.id;
-    if (!userId) return res.status(200).json([]);
+    // Solo compras ya pagadas (las pendientes, expiradas o reembolsadas no son boletos)
+    const compras = await Order.find({ usuario: req.user._id, estado: 'pagada' }).sort({ createdAt: -1 });
 
-    const OrderModel = mongoose.models.Order || mongoose.model('Order');
-    const comprasReales = await OrderModel.find({ usuario: userId }).sort({ createdAt: -1 });
-    
-    const historialFormateado = comprasReales.map(compra => ({
+    const historial = compras.map((compra) => ({
       _id: compra._id,
+      folio: compra.folio || '',
       eventoNombre: compra.nombreEvento || 'Evento sin nombre',
-      fechaEvento: compra.fechaEvento || new Date(),
+      fechaEvento: compra.fechaEvento || null,
+      ubicacion: compra.ubicacionEvento || '',
       cantidad: compra.cantidad || 1,
       totalCobrado: compra.total || 0,
-      estado: compra.estado || 'pagado'
+      estado: compra.estado,
+      boletos: (compra.boletos || []).map((b) => b.codigo),
     }));
 
-    return res.status(200).json(historialFormateado);
+    return res.status(200).json(historial);
   } catch (error) {
-    console.error('Error al obtener compras reales:', error);
-    return res.status(200).json([]);
+    console.error('Error al obtener compras:', error);
+    return res.status(500).json({ message: 'No se pudo obtener tu historial.' });
   }
 });
 // ==========================================
