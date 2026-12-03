@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Entrada — Compra de Boletos</title>
+  <meta name="description" content="Reserva tus boletos de forma segura y rápida en Entrada.">
+
+  <!-- Bootstrap 5.3.3 & Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Estilos globales del proyecto -->
+  <link rel="stylesheet" href="css/custom.css">
+
+  <!-- Estilos encapsulados para la página de compra (prefijo ev-) -->
+  <style>
+    /* ==============================================================
+       ESTILOS EXCLUSIVOS: CHECKOUT / RESERVA DE BOLETOS (ev-)
+       ============================================================== */
+
+    /* Fondo principal y espaciado */
+    .ev-main-wrap {
+      min-height: calc(100vh - 200px);
+      background-color: var(--paper, #fdfbf7);
+    }
+
+    /* Barra del Temporizador (Sticky bajo el navbar) */
+    .ev-timer-bar {
+      position: sticky;
+      top: 68px; /* Altura aproximada del navbar */
+      z-index: 1020;
+      background: #111418;
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+      transition: background-color 0.4s ease, border-color 0.4s ease;
+    }
+
+    .ev-timer-bar--warning {
+      background: #78350f !important;
+      border-bottom-color: #f59e0b !important;
+    }
+
+    .ev-timer-bar--critical {
+      background: #7f1d1d !important;
+      border-bottom-color: #ef4444 !important;
+      animation: ev-pulse-glow 1.5s infinite;
+    }
+
+    @keyframes ev-pulse-glow {
+      0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 22px rgba(239, 68, 68, 0.9); }
+    }
+
+    .ev-timer-progress-track {
+      height: 4px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .ev-timer-progress-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--stamp-red, #00ACAC);
+      transition: width 1s linear, background-color 0.4s ease;
+    }
+
+    .ev-timer-clock {
+      font-family: 'Righteous', cursive, sans-serif;
+      font-size: 1.15rem;
+      letter-spacing: 0.08em;
+      min-width: 5.5rem;
+      text-align: center;
+      display: inline-block;
+    }
+
+    /* Columna Izquierda Sticky en Desktop */
+    @media (min-width: 992px) {
+      .ev-sticky-col {
+        position: sticky;
+        top: 125px; /* Navbar + Timer bar + margen */
+      }
+    }
+
+    /* Tarjetas generales con diseño limpio */
+    .ev-card {
+      background: #ffffff;
+      border: 1px solid var(--paper-dim, #e8e4dc);
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+      overflow: hidden;
+      transition: box-shadow 0.2s ease;
+    }
+
+    .ev-card-header-clean {
+      background: #faf8f5;
+      border-bottom: 1px solid var(--paper-dim, #e8e4dc);
+      padding: 0.85rem 1.25rem;
+    }
+
+    /* Hero del evento */
+    .ev-event-hero {
+      position: relative;
+      width: 100%;
+      height: 160px;
+      background: #1e293b;
+      overflow: hidden;
+    }
+
+    .ev-event-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ev-event-hero-gradient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.65) 100%);
+    }
+
+    .ev-event-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 2;
+    }
+
+    /* Mapa del escenario integrado */
+    .ev-map-wrap {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .ev-map-img {
+      width: 100%;
+      max-height: 230px;
+      object-fit: contain;
+      display: block;
+      background: #ffffff;
+      padding: 4px;
+    }
+
+    /* Ticket Digital integrado con perforación */
+    .ev-ticket-perforation {
+      border-top: 2px dashed #cbd5e1;
+      position: relative;
+      margin: 1rem 0 0.75rem 0;
+    }
+
+    .ev-ticket-perforation::before,
+    .ev-ticket-perforation::after {
+      content: '';
+      position: absolute;
+      top: -10px;
+      width: 18px;
+      height: 18px;
+      background: var(--paper, #fdfbf7);
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+    }
+
+    .ev-ticket-perforation::before {
+      left: -20px;
+    }
+
+    .ev-ticket-perforation::after {
+      right: -20px;
+    }
+
+    /* Controles de cantidad */
+    .ev-qty-control {
+      display: inline-flex;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .ev-qty-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-size: 1rem;
+      border-radius: 8px;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .ev-qty-btn:hover:not(:disabled) {
+      background: #0f172a;
+      color: #ffffff;
+    }
+
+    .ev-qty-btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .ev-qty-input {
+      width: 45px;
+      text-align: center;
+      border: none;
+      background: transparent;
+      font-weight: 700;
+      font-size: 1.1rem;
+      color: #0f172a;
+    }
+
+    /* Radios estilizados para titularidad */
+    .ev-choice-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 0.65rem 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .ev-choice-card:hover {
+      border-color: #94a3b8;
+    }
+
+    .ev-choice-card:has(input[type="radio"]:checked) {
+      border-color: var(--stamp-red, #00ACAC);
+      background: #f0fdfa;
+    }
+
+    /* Desglose de precios en franja */
+    .ev-pricing-banner {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 1rem;
+    }
+
+    /* Lista compacta de normas */
+    .ev-rule-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.45rem 0;
+      font-size: 0.84rem;
+    }
+
+    /* Badges de métodos de pago */
+    .ev-pay-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.3rem 0.6rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #475569;
+    }
+  </style>
+</head>
+<body class="bg-paper">
+
+  <!-- ============ NAVBAR (Idéntico a Cuenta.html) ============ -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-paper sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand brand-logo" href="dashboard.html">
+        <i class="bi bi-ticket-perforated-fill"></i> Entrada
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#evNavMenu" aria-controls="evNavMenu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="evNavMenu">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2">
+          <li class="nav-item"><a class="nav-link" href="dashboard.html">Inicio</a></li>
+          <li class="nav-item"><a class="nav-link active fw-bold" href="dashboard.html#proximos-eventos">Eventos</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#como-funciona">Cómo funciona</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#quienes-somos">Quiénes somos</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#contacto">Contacto</a></li>
+        </ul>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+          <span data-auth-slot data-auth-size="sm" style="display:contents">
+            <a href="Cuenta.html" class="btn btn-stamp btn-sm"><i class="bi bi-box-arrow-in-right me-1"></i>Acceder</a>
+          </span>
+          <a href="dashboard.html#proximos-eventos" class="btn btn-outline-secondary btn-sm rounded-pill px-3">
+            <i class="bi bi-arrow-left me-1"></i> Cartelera
+          </a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============ BARRA DE TEMPORIZADOR STICKY ============ -->
+  <aside id="ev-timer-bar" class="ev-timer-bar py-2" aria-label="Temporizador de reserva de boletos">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge rounded-pill bg-danger-subtle text-danger px-2 py-1">
+          <i class="bi bi-stopwatch-fill me-1"></i> Reserva en progreso
+        </span>
+        <span class="small d-none d-sm-inline opacity-75">Tus lugares están reservados temporalmente:</span>
+      </div>
+      <div class="d-flex align-items-center gap-2 ms-auto">
+        <span class="small text-uppercase opacity-75 d-none d-md-inline" style="letter-spacing: 0.05em;">Tiempo restante:</span>
+        <div class="bg-black bg-opacity-50 px-3 py-1 rounded-3 border border-secondary border-opacity-25">
+          <i class="bi bi-clock-history text-warning me-1"></i>
+          <span id="ev-timer-clock" class="ev-timer-clock text-white">10:00</span>
+        </div>
+      </div>
+    </div>
+    <div class="ev-timer-progress-track mt-1">
+      <div id="ev-timer-progress" class="ev-timer-progress-fill" style="width: 100%;"></div>
+    </div>
+  </aside>
+
+  <!-- ============ CONTENIDO PRINCIPAL: 2 COLUMNAS ============ -->
+  <main class="ev-main-wrap py-4 py-lg-5">
+    <div class="container">
+
+      <!-- Breadcrumbs de navegación -->
+      <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+          <li class="breadcrumb-item"><a href="dashboard.html" class="text-decoration-none text-muted">Inicio</a></li>
+          <li class="breadcrumb-item"><a href="dashboard.html#proximos-eventos" class="text-decoration-none text-muted">Eventos</a></li>
+          <li class="breadcrumb-item active text-dark fw-semibold" aria-current="page">Reservar boletos</li>
+        </ol>
+      </nav>
+
+      <!-- Fila principal de dos columnas -->
+      <div class="row g-4 align-items-start">
+
+        <!-- ============================================================
+             COLUMNA IZQUIERDA (Sticky): Panel Lateral Integrado
+             ============================================================ -->
+        <section class="col-12 col-lg-5" aria-labelledby="ev-left-heading">
+          <div id="ev-col-left" class="ev-sticky-col">
+            <h2 id="ev-left-heading" class="visually-hidden">Resumen del Evento y Escenario</h2>
+
+            <!-- Panel Maestro Unificado -->
+            <article class="ev-card" id="ev-event-card">
+              
+              <!-- 1. Afiche del Evento con Gradiente -->
+              <div class="ev-event-hero">
+                <img id="ev-hero-img" class="ev-event-img" src="assets/slider/slider1.png" alt="Afiche del evento">
+                <div class="ev-event-hero-gradient"></div>
+                <span id="ev-event-category" class="badge bg-dark bg-opacity-75 text-white ev-event-badge rounded-pill px-3 py-2 shadow-sm">
+                  <i class="bi bi-tag-fill me-1 text-warning"></i> Evento General
+                </span>
+              </div>
+
+              <!-- 2. Información del Evento -->
+              <div class="p-3 pb-2">
+                <h3 id="ev-event-title" class="h4 fw-bold text-dark mb-2" style="font-family: 'Righteous', cursive, sans-serif;">
+                  Cargando evento...
+                </h3>
+                <div class="d-flex flex-column gap-1 text-muted small">
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-calendar-event text-danger"></i>
+                    <span id="ev-event-date">Consultando fecha y horario...</span>
+                  </div>
+                  <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-geo-alt-fill text-danger"></i>
+                    <span id="ev-event-location">Recinto del evento</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 3. Mapa del Recinto (ESCENARIO.jpg) integrado -->
+              <div class="px-3 pt-2">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <span class="fw-bold small text-uppercase text-secondary" style="letter-spacing: 0.05em;">
+                    <i class="bi bi-map me-1 text-primary"></i> Mapa del Recinto
+                  </span>
+                  <span class="badge bg-primary-subtle text-primary small rounded-pill px-2 py-1">
+                    <i class="bi bi-check-circle-fill me-1"></i> Zona: General A
+                  </span>
+                </div>
+
+                <div class="ev-map-wrap shadow-sm text-center">
+                  <img
+                    src="assets/ESCENARIO.jpg"
+                    onerror="this.onerror=null; this.src='css/ESCENARIO.jpg';"
+                    alt="Croquis oficial del Escenario y Zona General A"
+                    class="ev-map-img">
+                </div>
+
+                <div class="d-flex justify-content-around align-items-center py-2 text-muted" style="font-size: 0.76rem;">
+                  <span><span class="d-inline-block rounded-circle me-1" style="width: 8px; height: 8px; background: #2563eb;"></span><strong class="text-primary">General A</strong> (<span id="ev-legend-price">$100 MXN</span>)</span>
+                  <span><span class="d-inline-block rounded-circle me-1" style="width: 8px; height: 8px; background: #64748b;"></span>Escenario</span>
+                  <span><i class="bi bi-person-walking text-muted me-1"></i>De pie</span>
+                </div>
+              </div>
+
+              <!-- 4. Ticket Digital Preview con perforación integrada -->
+              <div class="ev-ticket-perforation"></div>
+
+              <div class="px-3 pb-3" id="ev-ticket-card">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <div class="d-flex align-items-center gap-1 text-dark fw-bold small">
+                    <i class="bi bi-ticket-perforated-fill text-danger fs-5"></i>
+                    <span>Entrada Digital</span>
+                  </div>
+                  <span class="badge bg-light text-muted border">Válido para 1 acceso</span>
+                </div>
+
+                <div class="bg-light p-2 rounded-3 d-flex justify-content-between align-items-center mb-2">
+                  <div>
+                    <span class="text-muted d-block" style="font-size: 0.7rem;">ZONA DEL EVENTO</span>
+                    <span class="fw-bold text-primary">GENERAL A</span>
+                  </div>
+                  <div class="text-end">
+                    <span class="text-muted d-block" style="font-size: 0.7rem;">PRECIO BASE</span>
+                    <span class="fw-bold text-dark" id="ev-ticket-base-price">$100.00 MXN</span>
+                  </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-1">
+                  <div class="text-muted" style="font-size: 0.75rem;">
+                    <div>Folio preliminar: <strong class="text-dark">#TK-GEN-A</strong></div>
+                    <div class="text-success small"><i class="bi bi-shield-check me-1"></i> Boleto digital verificado</div>
+                  </div>
+                  <div class="text-center text-muted">
+                    <i class="bi bi-qr-code fs-2 text-dark"></i>
+                    <span class="d-block text-uppercase" style="font-size: 0.58rem; letter-spacing: 0.05em;">Preview QR</span>
+                  </div>
+                </div>
+              </div>
+
+            </article>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             COLUMNA DERECHA: Checkout Compacto y Fluido
+             ============================================================ -->
+        <section class="col-12 col-lg-7" aria-labelledby="ev-right-heading">
+          <div id="ev-col-right" class="d-flex flex-column gap-3">
+            <h2 id="ev-right-heading" class="visually-hidden">Formulario de Compra y Condiciones</h2>
+
+            <form id="ev-form-checkout" novalidate>
+              <div class="d-flex flex-column gap-3">
+
+                <!-- TARJETA 1: CHECKOUT PRINCIPAL (Boletos, Datos y Pago) -->
+                <article class="ev-card p-3 p-md-4">
+                  
+                  <!-- Cabecera de Boletos y Costos -->
+                  <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-3 border-bottom mb-3">
+                    <div>
+                      <span class="badge bg-primary px-2 py-1 mb-1">Zona General A</span>
+                      <h3 class="h5 fw-bold text-dark mb-0">Selección de Boletos</h3>
+                      <span class="text-muted small"><span id="ev-unit-price-label">$100.00 MXN</span> por boleto</span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3">
+                      <div class="ev-qty-control shadow-sm">
+                        <button type="button" class="ev-qty-btn" id="ev-qty-minus" aria-label="Restar un boleto" disabled>
+                          <i class="bi bi-dash"></i>
+                        </button>
+                        <input
+                          type="text"
+                          id="ev-qty-value"
+                          class="ev-qty-input"
+                          value="1"
+                          readonly
+                          aria-label="Cantidad de boletos">
+                        <button type="button" class="ev-qty-btn" id="ev-qty-plus" aria-label="Sumar un boleto">
+                          <i class="bi bi-plus"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Franja Resumen de Costos -->
+                  <div class="ev-pricing-banner mb-3">
+                    <div class="row g-2 align-items-center">
+                      <div class="col-sm-4 text-sm-start text-center">
+                        <span class="text-muted d-block small">Subtotal (<span id="ev-summary-qty">1</span> b.):</span>
+                        <strong class="text-dark" id="ev-price-subtotal">$100.00 MXN</strong>
+                      </div>
+                      <div class="col-sm-4 text-sm-start text-center border-start-sm">
+                        <span class="text-muted d-block small">Servicio (10%):</span>
+                        <strong class="text-dark" id="ev-price-fee">$10.00 MXN</strong>
+                      </div>
+                      <div class="col-sm-4 text-sm-end text-center border-start-sm">
+                        <span class="text-muted d-block small">Total a Pagar:</span>
+                        <span class="h5 fw-bold text-primary mb-0" id="ev-price-total" style="font-family: 'Righteous', cursive, sans-serif;">
+                          $110.00 MXN
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Datos del Comprador -->
+                  <div class="mb-3">
+                    <h4 class="h6 fw-bold text-dark text-uppercase small mb-2" style="letter-spacing: 0.05em;">
+                      <i class="bi bi-person-fill text-primary me-1"></i> Datos del Comprador
+                    </h4>
+
+                    <div class="row g-2">
+                      <!-- Nombre Completo -->
+                      <div class="col-12">
+                        <label for="ev-input-nombre" class="form-label fw-semibold small mb-1">
+                          Nombre completo <span class="text-danger">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          class="form-control form-control-sm py-2"
+                          id="ev-input-nombre"
+                          placeholder="Ej. Carlos Martínez Pérez"
+                          required
+                          minlength="3">
+                        <div class="invalid-feedback">Escribe tu nombre completo (mínimo 3 caracteres).</div>
+                      </div>
+
+                      <!-- Correo Electrónico -->
+                      <div class="col-md-6">
+                        <label for="ev-input-email" class="form-label fw-semibold small mb-1">
+                          Correo electrónico <span class="text-danger">*</span>
+                        </label>
+                        <input
+                          type="email"
+                          class="form-control form-control-sm py-2"
+                          id="ev-input-email"
+                          placeholder="correo@ejemplo.com"
+                          required>
+                        <div class="invalid-feedback">Ingresa un correo electrónico válido.</div>
+                      </div>
+
+                      <!-- Confirmar Correo -->
+                      <div class="col-md-6">
+                        <label for="ev-input-email-confirm" class="form-label fw-semibold small mb-1">
+                          Confirmar correo <span class="text-danger">*</span>
+                        </label>
+                        <input
+                          type="email"
+                          class="form-control form-control-sm py-2"
+                          id="ev-input-email-confirm"
+                          placeholder="Confirma tu correo"
+                          required>
+                        <div class="invalid-feedback" id="ev-email-match-feedback">Los correos deben coincidir.</div>
+                      </div>
+
+                      <!-- Teléfono -->
+                      <div class="col-md-6">
+                        <label for="ev-input-tel" class="form-label fw-semibold small mb-1">
+                          Teléfono (10 dígitos) <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group input-group-sm">
+                          <span class="input-group-text bg-light text-muted">+52</span>
+                          <input
+                            type="tel"
+                            class="form-control py-2"
+                            id="ev-input-tel"
+                            placeholder="55 1234 5678"
+                            maxlength="10"
+                            pattern="[0-9]{10}"
+                            required>
+                        </div>
+                        <div class="invalid-feedback">Ingresa 10 dígitos numéricos.</div>
+                      </div>
+
+                      <!-- ¿Para quién es? -->
+                      <div class="col-md-6">
+                        <label class="form-label fw-semibold small mb-1 d-block">¿Para quién es el boleto?</label>
+                        <div class="d-flex gap-2">
+                          <label class="ev-choice-card flex-grow-1">
+                            <input type="radio" class="form-check-input mt-0" name="ev-ticket-for" id="ev-radio-me" value="me" checked>
+                            <span class="fw-semibold small">Para mí</span>
+                          </label>
+                          <label class="ev-choice-card flex-grow-1">
+                            <input type="radio" class="form-check-input mt-0" name="ev-ticket-for" id="ev-radio-other" value="other">
+                            <span class="fw-semibold small">Para otro</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <!-- Campo Asistente condicional -->
+                      <div class="col-12 d-none mt-2" id="ev-asistente-box">
+                        <div class="p-2 bg-light rounded-3 border">
+                          <label for="ev-input-asistente" class="form-label fw-semibold small mb-1">
+                            Nombre del asistente / titular <span class="text-danger">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            class="form-control form-control-sm"
+                            id="ev-input-asistente"
+                            placeholder="Nombre y apellido de quien asistirá">
+                          <div class="invalid-feedback">Indica el nombre del asistente.</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Términos y Confirmación -->
+                  <div class="pt-2 border-top">
+                    <!-- Checkbox de términos -->
+                    <div class="form-check mb-3">
+                      <input class="form-check-input me-2" type="checkbox" id="ev-terms-check" required>
+                      <label class="form-check-label small text-dark fw-semibold" for="ev-terms-check">
+                        He leído y acepto los <a href="#collapseTerms" data-bs-toggle="collapse" class="text-decoration-underline text-primary">Términos de Servicio</a> y la <a href="#collapsePrivacy" data-bs-toggle="collapse" class="text-decoration-underline text-primary">Política de Privacidad</a>.
+                      </label>
+                      <div class="invalid-feedback">Debes aceptar los términos para continuar.</div>
+                    </div>
+
+                    <!-- Métodos de pago visuales -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                      <span class="small text-muted" style="font-size: 0.78rem;">Pagarás en el sitio seguro de Stripe:</span>
+                      <div class="d-flex flex-wrap gap-1">
+                        <span class="ev-pay-badge"><i class="bi bi-credit-card-2-front text-primary"></i> Visa / MC / Amex</span>
+                        <span class="ev-pay-badge"><i class="bi bi-lock-fill text-success"></i> Pago seguro con Stripe</span>
+                      </div>
+                    </div>
+
+                    <!-- Botón de Confirmación -->
+                    <button
+                      type="submit"
+                      id="ev-btn-confirm"
+                      class="btn btn-stage w-100 py-3 fw-bold fs-5 rounded-3 shadow-sm"
+                      disabled>
+                      <i class="bi bi-shield-lock-fill me-2"></i> Pagar con tarjeta (<span id="ev-btn-total">$110.00 MXN</span>)
+                    </button>
+                    <span id="ev-confirm-hint" class="small text-muted d-block text-center mt-2">
+                      <i class="bi bi-exclamation-circle me-1"></i> Completa los campos obligatorios y acepta los términos para confirmar.
+                    </span>
+                  </div>
+
+                </article>
+
+                <!-- TARJETA 2: INFORMACIÓN OPERATIVA Y POLÍTICAS (Compacta) -->
+                <article class="ev-card p-3 p-md-3">
+                  <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="fw-bold small text-uppercase text-secondary" style="letter-spacing: 0.05em;">
+                      <i class="bi bi-info-circle-fill text-primary me-1"></i> Guía del Asistente y Normas
+                    </span>
+                    <span class="badge bg-light text-muted border small">Acceso al Recinto</span>
+                  </div>
+
+                  <!-- Lista Compacta de Normas (4 filas limpias) -->
+                  <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                      <div class="ev-rule-row">
+                        <i class="bi bi-clock-history text-danger fs-6 mt-1"></i>
+                        <div>
+                          <strong class="d-block text-dark">Llegada anticipada:</strong>
+                          <span class="text-muted">Llega 45 min antes para ingreso ágil.</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="ev-rule-row">
+                        <i class="bi bi-qr-code-scan text-primary fs-6 mt-1"></i>
+                        <div>
+                          <strong class="d-block text-dark">Boleto digital:</strong>
+                          <span class="text-muted">Presenta tu QR en pantalla de celular.</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="ev-rule-row">
+                        <i class="bi bi-slash-circle text-danger fs-6 mt-1"></i>
+                        <div>
+                          <strong class="d-block text-dark">Alimentos y bebidas:</strong>
+                          <span class="text-muted">No se permiten alimentos ajenos ni vidrio.</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="col-sm-6">
+                      <div class="ev-rule-row">
+                        <i class="bi bi-people text-success fs-6 mt-1"></i>
+                        <div>
+                          <strong class="d-block text-dark">Convivencia sana:</strong>
+                          <span class="text-muted">Ambiente de respeto mutuo garantizado.</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Acordeón colapsable de Políticas y Términos -->
+                  <div class="accordion" id="evAccordionLegales">
+                    <div class="accordion-item border rounded-3 overflow-hidden mb-1">
+                      <h3 class="accordion-header" id="headingPrivacy">
+                        <button class="accordion-button collapsed py-2 px-3 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapsePrivacy" aria-expanded="false" aria-controls="collapsePrivacy">
+                          <i class="bi bi-shield-check text-success me-2"></i> Política de Privacidad
+                        </button>
+                      </h3>
+                      <div id="collapsePrivacy" class="accordion-collapse collapse" aria-labelledby="headingPrivacy" data-bs-parent="#evAccordionLegales">
+                        <div class="accordion-body small text-muted bg-light py-2 px-3">
+                          Tus datos personales se recopilan exclusivamente para la emisión y resguardo de tus boletos digitales y comunicación de alertas del evento. No se comparten con terceros. Solicita bajas a smart.ticket.contacto@gmail.com.
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="accordion-item border rounded-3 overflow-hidden">
+                      <h3 class="accordion-header" id="headingTerms">
+                        <button class="accordion-button collapsed py-2 px-3 small fw-semibold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTerms" aria-expanded="false" aria-controls="collapseTerms">
+                          <i class="bi bi-file-earmark-text text-primary me-2"></i> Términos de Servicio y Cancelaciones
+                        </button>
+                      </h3>
+                      <div id="collapseTerms" class="accordion-collapse collapse" aria-labelledby="headingTerms" data-bs-parent="#evAccordionLegales">
+                        <div class="accordion-body small text-muted bg-light py-2 px-3">
+                          Cada boleto cuenta con código QR único válido para 1 acceso. En caso de reprogramación del evento, los boletos conservan su validez para la nueva fecha fijada. El pago se procesa de forma segura a través de Stripe y tus boletos con código QR se envían al correo de tu cuenta.
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </article>
+
+              </div>
+            </form>
+
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ FOOTER (Consistente, sin mapa Leaflet, sin WhatsApp) ============ -->
+  <footer id="contacto" class="footer bg-ink text-paper mt-5">
+    <div class="container py-5">
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <a class="navbar-brand brand-logo text-paper fs-3" href="dashboard.html">
+            <i class="bi bi-ticket-perforated-fill"></i> Entrada
+          </a>
+          <p class="text-paper-muted mt-3 pe-lg-4">
+            La plataforma donde compradores encuentran su próximo evento y organizadores lo hacen posible. Boletos 100% digitales y seguros.
+          </p>
+          <div class="social-icons mt-3">
+            <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-3">
+          <h4 class="footer-heading">Navegación</h4>
+          <ul class="footer-links">
+            <li><a href="dashboard.html">Inicio</a></li>
+            <li><a href="dashboard.html#proximos-eventos">Eventos</a></li>
+            <li><a href="index.html#como-funciona">Cómo funciona</a></li>
+            <li><a href="index.html#quienes-somos">Quiénes somos</a></li>
+            <li><a href="Cuenta.html">Mi cuenta</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-4">
+          <h4 class="footer-heading">Atención y Soporte</h4>
+          <ul class="footer-links">
+            <li><i class="bi bi-envelope me-2"></i>smart.ticket.contacto@gmail.com</li>
+            <li><i class="bi bi-telephone me-2"></i>+52 771 131 0760</li>
+            <li><i class="bi bi-geo-alt me-2"></i>Mixquiahuala, Hidalgo</li>
+            <li class="mt-2 text-paper-muted small"><i class="bi bi-shield-check me-2 text-success"></i>Compra protegida con cifrado SSL</li>
+          </ul>
+        </div>
+      </div>
+
+      <hr class="footer-divider">
+
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <p class="mb-0 text-paper-muted">© 2026 Entrada. Todos los derechos reservados.</p>
+        <div class="d-flex gap-3">
+          <a href="#" class="text-paper-muted small">Términos y condiciones</a>
+          <a href="#" class="text-paper-muted small">Aviso de privacidad</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============ MODAL: TIEMPO EXPIRADO ============ -->
+  <div class="modal fade" id="evModalExpired" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="evModalExpiredLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center p-3 border-0 shadow-lg" style="border-radius: 18px;">
+        <div class="modal-body py-4">
+          <div class="mb-3 text-danger">
+            <i class="bi bi-alarm fs-1"></i>
+          </div>
+          <h2 class="h4 fw-bold mb-2" id="evModalExpiredLabel">¡Tu tiempo de reserva ha expirado!</h2>
+          <p class="text-muted mb-4">
+            Para dar oportunidad a otros asistentes, los lugares temporales se han liberado. Puedes volver a la cartelera y seleccionar tus boletos nuevamente.
+          </p>
+          <a href="dashboard.html#proximos-eventos" class="btn btn-stage w-100 py-2">
+            <i class="bi bi-arrow-left-circle me-1"></i> Volver a la cartelera
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5.3.3 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Lógica de la página -->
+  <script src="auth-nav.js"></script>
+  <script src="evento.js"></script>
+</body>
+</html>

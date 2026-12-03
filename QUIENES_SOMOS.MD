@@ -2,14 +2,14 @@
 
 ## Sobre el proyecto
 
-**tick** es una plataforma digital para descubrir, publicar y gestionar eventos de recreación en el Valle del Mezquital. El proyecto nace con la intención de acercar a la comunidad las ferias patronales, bailes, palenques, charreadas y otras actividades culturales y de entretenimiento de la región, mediante una experiencia sencilla, accesible y confiable.
+**tick** es una plataforma digital para descubrir, publicar y gestionar eventos de recreación en el Valle del Mezquital. El proyecto nace con la intención de acercar a la comunidad las ferias patronales, bailes, palenques, charreadas y otras actividades culturales y de entretenimiento de la región, mediante una experiencia sencilla, accesible y confiable..
 
 Nuestra propuesta combina una plataforma web con una futura aplicación móvil para conectar a dos tipos de usuarios:
 
 - **Compradores**, que podrán consultar eventos, conocer sus detalles y adquirir sus boletos con anticipación.
 - **Organizadores**, que podrán publicar sus eventos, administrar la disponibilidad de boletos y llegar a personas interesadas en asistir.
 
-El nombre visible de la propuesta es **Entrada**, mientras que el repositorio y el desarrollo técnico se organizan bajo el nombre **tick**.
+El nombre visible de la propuesta es **SmarTickets**, mientras que el repositorio y el desarrollo técnico se organizan bajo el nombre **tick**.
 
 ## El problema que buscamos resolver
 

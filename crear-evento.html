@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmarTickets — Publicar mi evento</title>
+  <meta name="description" content="Publica tu evento en SmarTickets y vende boletos 100% digitales con control de acceso por QR en el Valle del Mezquital.">
+
+  <!-- ============ CDNs ============ -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&family=Righteous&display=swap" rel="stylesheet">
+  <link href="css/custom.css" rel="stylesheet">
+
+  <!-- ============ ESTILOS PROPIOS (prefijo org-) ============ -->
+  <style>
+    .org-page { background: var(--paper); min-height: 100vh; }
+    .org-banner { background: var(--ink); color: #fff; padding: .6rem 0; font-size: .95rem; }
+    .org-banner i { color: var(--stamp-red); }
+    .org-sticky { position: sticky; top: 90px; }
+    .org-panel { background: #fff; border: 1px solid var(--paper-dim); border-radius: .75rem; padding: 1.25rem; }
+    .org-panel + .org-panel { margin-top: 1rem; }
+    .org-h { font-family: var(--font-display); font-size: 1.35rem; margin: 0 0 .75rem; }
+    .org-block { background: #fff; border: 1px solid var(--paper-dim); border-radius: .75rem; padding: 1.5rem; margin-bottom: 1.25rem; }
+    .org-block__title { font-family: var(--font-display); font-size: 1.4rem; display: flex; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+    .org-block__title i { color: var(--stamp-red); }
+    .org-preview-img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--ink-soft); display: block; }
+    .org-preview-muted { color: var(--ink-soft); }
+    .org-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+    .org-preset { border: 2px solid transparent; padding: 0; border-radius: .5rem; overflow: hidden; background: none; cursor: pointer; }
+    .org-preset img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+    .org-preset:hover, .org-preset:focus-visible, .org-preset.is-active { border-color: var(--stamp-red); outline: none; }
+    .org-calc { background: var(--ink); color: #fff; border-radius: .75rem; padding: 1.25rem; }
+    .org-calc__row { display: flex; justify-content: space-between; font-size: .95rem; color: var(--ink-soft); }
+    .org-calc__total { font-family: var(--font-display); font-size: 2rem; color: #fff; line-height: 1.1; }
+    .org-calc hr { border-color: var(--ink-dark); opacity: 1; }
+    .org-tips { list-style: none; padding: 0; margin: 0; font-size: .92rem; }
+    .org-tips li { display: flex; gap: .5rem; margin-bottom: .4rem; }
+    .org-tips i { color: var(--stamp-red); }
+    .org-counter { font-size: .8rem; color: var(--ink-soft); text-align: right; }
+    .org-success-icon { font-size: 3.5rem; color: var(--stamp-red); }
+    .org-form .form-control:focus, .org-form .form-select:focus { border-color: var(--stamp-red); box-shadow: 0 0 0 .2rem rgba(0,172,172,.2); }
+    .org-form .form-check-input:checked { background-color: var(--stamp-red); border-color: var(--stamp-red); }
+    @media (max-width: 991.98px) { .org-sticky { position: static; } }
+    .org-terms { font-size: .95rem; line-height: 1.6; }
+    .org-terms__h { font-family: var(--font-display); font-size: 1.1rem; margin: 1.25rem 0 .4rem; color: var(--ink); }
+    .org-terms__h:first-child { margin-top: 0; }
+    .org-terms ul { padding-left: 1.2rem; }
+    #org-terms-progress { background-color: var(--stamp-red); transition: width .1s linear; }
+  </style>
+</head>
+<body class="org-page">
+
+  <!-- ============ NAVBAR ============ -->
+  <nav class="navbar navbar-expand-lg navbar-light bg-paper sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand brand-logo" href="index.html#inicio">
+        <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#orgNavMenu" aria-controls="orgNavMenu" aria-expanded="false" aria-label="Abrir menú">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="orgNavMenu">
+        <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2">
+          <li class="nav-item"><a class="nav-link" href="index.html#inicio">Inicio</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#comprador">Eventos</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#como-funciona">Cómo funciona</a></li>
+          <li class="nav-item"><a class="nav-link" href="index.html#quienes-somos">Quiénes somos</a></li>
+        </ul>
+        <div class="d-flex flex-column flex-lg-row gap-2">
+          <span data-auth-slot style="display:contents">
+            <a href="Cuenta.html" class="btn btn-stamp"><i class="bi bi-box-arrow-in-right me-1"></i>Acceder</a>
+          </span>
+          <a href="index.html#comprador" class="btn btn-outline-stamp">Comprar boletos</a>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ============ BANNER ============ -->
+  <div class="org-banner" id="org-header-banner">
+    <div class="container"><i class="bi bi-megaphone-fill me-2"></i>Portal de Organizadores: publica tu evento y vende boletos 100% digitales.</div>
+  </div>
+
+  <!-- ============ CONTENIDO ============ -->
+  <main class="container py-4 py-lg-5">
+    <div class="row g-4">
+
+      <!-- ===== Columna izquierda: preview ===== -->
+      <aside class="col-lg-5">
+        <div class="org-sticky">
+          <h1 class="org-h">Así se verá tu evento</h1>
+
+          <article class="ticket-card" id="org-live-card" aria-live="polite">
+            <div class="ticket-card__img-wrap position-relative">
+              <img id="org-preview-img" class="org-preview-img" src="assets/slider/slider1.png" alt="Portada del evento">
+              <span class="ticket-card__badge" id="org-preview-cat">Categoría</span>
+            </div>
+            <div class="ticket-card__body p-3">
+              <h2 class="h5 mb-2 org-preview-muted" id="org-preview-title">Nombre de tu evento</h2>
+              <p class="mb-1 small"><i class="bi bi-calendar-event me-2"></i><span id="org-preview-date">Fecha por definir</span></p>
+              <p class="mb-1 small"><i class="bi bi-geo-alt me-2"></i><span id="org-preview-location">Recinto</span></p>
+              <p class="mb-0 small"><i class="bi bi-ticket-perforated me-2"></i><span id="org-preview-tickets">— boletos</span></p>
+            </div>
+            <div class="ticket-card__perforation"></div>
+            <div class="ticket-card__footer p-3 d-flex justify-content-between align-items-center">
+              <span class="small org-preview-muted">Precio por boleto</span>
+              <strong class="fs-5" id="org-preview-price" style="font-family: var(--font-display); color: var(--stamp-red);">$0.00 MXN</strong>
+            </div>
+          </article>
+
+          <section class="org-panel" aria-labelledby="orgPresetsTitle">
+            <h2 class="org-h" id="orgPresetsTitle" style="font-size:1.1rem">Portadas recomendadas</h2>
+            <div class="org-presets" id="org-presets"></div>
+          </section>
+
+          <section class="org-calc mt-3" id="org-financial-widget">
+            <h2 class="org-h text-white" style="font-size:1.1rem">Proyección financiera</h2>
+            <div class="org-calc__row"><span>Aforo</span><span id="org-calc-aforo">0 boletos</span></div>
+            <div class="org-calc__row"><span>Precio unitario</span><span id="org-calc-precio">$0.00 MXN</span></div>
+            <hr>
+            <div class="small" style="color:var(--ink-soft)">Recaudación bruta</div>
+            <div class="org-calc__total" id="org-calc-revenue">$0.00 MXN</div>
+            <div class="small mt-2" style="color:var(--ink-soft)"><i class="bi bi-qr-code-scan me-1"></i>Control de acceso 100% por QR</div>
+          </section>
+
+          <section class="org-panel">
+            <h2 class="org-h" style="font-size:1.1rem">Consejos para el éxito</h2>
+            <ul class="org-tips">
+              <li><i class="bi bi-lightbulb-fill"></i>Usa una portada atractiva.</li>
+              <li><i class="bi bi-lightbulb-fill"></i>Describe con claridad horarios y accesos.</li>
+              <li><i class="bi bi-lightbulb-fill"></i>Comparte tu enlace en redes y WhatsApp.</li>
+            </ul>
+          </section>
+        </div>
+      </aside>
+
+      <!-- ===== Columna derecha: formulario ===== -->
+      <div class="col-lg-7">
+        <form id="org-form-create" class="org-form" novalidate>
+
+          <!-- Bloque 1 -->
+          <section class="org-block">
+            <h2 class="org-block__title"><i class="bi bi-card-heading"></i>Información del evento</h2>
+            <div class="mb-3">
+              <label for="org-input-nombre" class="form-label fw-semibold">Nombre del evento</label>
+              <input type="text" class="form-control" id="org-input-nombre" maxlength="80" placeholder="Ej. Feria Patronal de Mixquiahuala 2026" required>
+              <div class="invalid-feedback">Escribe un nombre de 5 a 80 caracteres.</div>
+            </div>
+            <div class="row g-3 mb-3">
+              <div class="col-md-5">
+                <label for="org-select-cat" class="form-label fw-semibold">Categoría</label>
+                <select class="form-select" id="org-select-cat" required>
+                  <option value="">Selecciona…</option>
+                  <option>Música</option><option>Teatro</option><option>Comedia</option>
+                  <option>Deportes</option><option>Gastronomía</option><option>Feria Tradicional</option>
+                </select>
+                <div class="invalid-feedback">Elige una categoría.</div>
+              </div>
+              <div class="col-md-7">
+                <label for="org-input-slogan" class="form-label fw-semibold">Frase corta <span class="text-muted fw-normal">(opcional)</span></label>
+                <input type="text" class="form-control" id="org-input-slogan" maxlength="100" placeholder="Una línea que invite a asistir">
+              </div>
+            </div>
+            <div>
+              <label for="org-textarea-desc" class="form-label fw-semibold">Descripción completa</label>
+              <textarea class="form-control" id="org-textarea-desc" rows="5" placeholder="Cuenta qué se va a presentar, horarios, accesos, estacionamiento y qué debe llevar el asistente." required></textarea>
+              <div class="invalid-feedback">Escribe al menos 20 caracteres.</div>
+              <div class="org-counter" id="org-desc-counter">0 caracteres (mín. 20)</div>
+            </div>
+          </section>
+
+          <!-- Bloque 2 -->
+          <section class="org-block">
+            <h2 class="org-block__title"><i class="bi bi-geo-alt"></i>Fecha, hora y recinto</h2>
+            <div class="row g-3">
+              <div class="col-md-7">
+                <label for="org-input-fecha" class="form-label fw-semibold">Fecha y hora de inicio</label>
+                <input type="datetime-local" class="form-control" id="org-input-fecha" required>
+                <div class="invalid-feedback">Elige una fecha y hora futuras.</div>
+              </div>
+              <div class="col-md-5">
+                <label for="org-select-puertas" class="form-label fw-semibold">Apertura de puertas</label>
+                <select class="form-select" id="org-select-puertas">
+                  <option value="30 min antes">30 min antes</option>
+                  <option value="45 min antes">45 min antes</option>
+                  <option value="1 hora antes" selected>1 hora antes</option>
+                  <option value="2 horas antes">2 horas antes</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label for="org-select-municipio" class="form-label fw-semibold">Municipio</label>
+                <select class="form-select" id="org-select-municipio" required>
+                  <option value="">Selecciona…</option>
+                  <option>Mixquiahuala de Juárez</option><option>Progreso de Obregón</option>
+                  <option>Actopan</option><option>Ixmiquilpan</option>
+                  <option>Tula de Allende</option><option>Pachuca de Soto</option><option>Otro</option>
+                </select>
+                <div class="invalid-feedback">Elige el municipio.</div>
+              </div>
+              <div class="col-md-7">
+                <label for="org-input-recinto" class="form-label fw-semibold">Recinto o lugar</label>
+                <input type="text" class="form-control" id="org-input-recinto" placeholder="Lienzo charro, auditorio, explanada…" required>
+                <div class="invalid-feedback">Escribe al menos 4 caracteres.</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Bloque 3 -->
+          <section class="org-block">
+            <h2 class="org-block__title"><i class="bi bi-cash-coin"></i>Precio y boletos</h2>
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="org-check-gratis">
+              <label class="form-check-label" for="org-check-gratis">Evento gratuito ($0.00 MXN)</label>
+            </div>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label for="org-input-precio" class="form-label fw-semibold">Precio por boleto (MXN)</label>
+                <input type="number" class="form-control" id="org-input-precio" min="1" step="1" placeholder="150" required>
+                <div class="invalid-feedback">Mínimo $1 MXN si el evento es de pago.</div>
+              </div>
+              <div class="col-md-4">
+                <label for="org-input-boletos" class="form-label fw-semibold">Boletos a la venta</label>
+                <input type="number" class="form-control" id="org-input-boletos" min="1" step="1" placeholder="500" required>
+                <div class="invalid-feedback">Indica un cupo entero de 1 o más.</div>
+              </div>
+              <div class="col-md-4">
+                <label for="org-select-limite" class="form-label fw-semibold">Máx. por compra</label>
+                <select class="form-select" id="org-select-limite">
+                  <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+                  <option selected>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- Bloque 4 -->
+          <section class="org-block">
+            <h2 class="org-block__title"><i class="bi bi-image"></i>Imagen de portada</h2>
+            <label for="org-input-imagen" class="form-label fw-semibold">URL de tu imagen</label>
+            <input type="url" class="form-control" id="org-input-imagen" placeholder="https://… (o elige una portada recomendada a la izquierda)">
+            <div class="invalid-feedback">La URL debe iniciar con http:// o https://</div>
+            <div class="form-text">Si la dejas vacía, se usa la portada recomendada que elijas.</div>
+          </section>
+
+          <!-- Bloque 5 -->
+          <section class="org-block">
+            <h2 class="org-block__title"><i class="bi bi-person-badge"></i>Contacto y políticas</h2>
+            <div class="row g-3">
+              <div class="col-12">
+                <label for="org-input-org-name" class="form-label fw-semibold">Organizador, agrupación o comité</label>
+                <input type="text" class="form-control" id="org-input-org-name" required>
+                <div class="invalid-feedback">Indica quién organiza el evento.</div>
+              </div>
+              <div class="col-md-7">
+                <label for="org-input-org-tel" class="form-label fw-semibold">WhatsApp de atención</label>
+                <input type="tel" class="form-control" id="org-input-org-tel" inputmode="numeric" maxlength="10" placeholder="10 dígitos" required>
+                <div class="invalid-feedback">Escribe un número de 10 dígitos.</div>
+              </div>
+              <div class="col-md-5">
+                <label for="org-select-edad" class="form-label fw-semibold">Clasificación</label>
+                <select class="form-select" id="org-select-edad">
+                  <option>Todas las edades</option><option>+12 años</option><option>+18 años</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <!-- Bloque 6 -->
+          <section class="org-block">
+            <h2 class="org-block__title"><i class="bi bi-rocket-takeoff"></i>Publicación</h2>
+            <p class="small text-muted mb-3"><i class="bi bi-shield-check me-1"></i>Al pulsar «Publicar evento» se mostrarán los Términos y Condiciones del organizador. Debes leerlos hasta el final y aceptarlos para que tu evento se publique.</p>
+            <div class="alert alert-danger d-none" id="org-form-error" role="alert"></div>
+            <button type="submit" class="btn btn-stamp btn-lg w-100" id="org-btn-submit">
+              <span class="spinner-border spinner-border-sm me-2 d-none" id="org-btn-spinner" aria-hidden="true"></span>
+              <span id="org-btn-label">Publicar evento</span>
+            </button>
+          </section>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ============ MODAL TÉRMINOS Y CONDICIONES ============ -->
+  <div class="modal fade" id="org-modal-terms" tabindex="-1" aria-labelledby="orgTermsTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+      <div class="modal-content">
+        <div class="modal-header">
+          <div>
+            <h2 class="org-h mb-0" id="orgTermsTitle">Términos y Condiciones para Organizadores</h2>
+            <div class="small text-muted">Smart Tickets · Versión 1.1 · 18 de octubre de 2026</div>
+          </div>
+        </div>
+        <div class="progress rounded-0" style="height:6px" role="progressbar" aria-label="Progreso de lectura" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-bar" id="org-terms-progress" style="width:0%"></div>
+        </div>
+        <div class="modal-body org-terms" id="org-terms-body" tabindex="0">
+          <h3 class="org-terms__h">1. Quiénes somos y qué hace Smart Tickets</h3>
+          <p>Smart Tickets es una plataforma digital que permite a organizadores publicar eventos y vender boletos electrónicos con control de acceso mediante código QR. <strong>Smart Tickets actúa únicamente como intermediaria en la venta de boletos; la realización del evento y la prestación del espectáculo son responsabilidad exclusiva del organizador.</strong></p>
+          <h3 class="org-terms__h">2. Aceptación</h3>
+          <p>Al publicar un evento en la aplicación, el organizador declara haber leído, comprendido y aceptado en su totalidad estos términos y condiciones. Si no está de acuerdo con ellos, deberá abstenerse de utilizar la plataforma.</p>
+          <h3 class="org-terms__h">3. Declaración del organizador</h3>
+          <p>El organizador declara bajo protesta de decir verdad que:</p>
+          <ul>
+            <li>Es mayor de edad y cuenta con la capacidad legal suficiente para contratar, o bien, actúa como representante legal debidamente facultado de la empresa, agrupación o comité organizador.</li>
+            <li>Toda la información capturada (nombre del evento, fechas, horarios, recintos, precios, descripción, clasificación por edades y datos de contacto) es real, verídica y actualizada.</li>
+            <li>Es titular o cuenta con la autorización de uso de los derechos de propiedad intelectual (marcas, logotipos, imágenes y textos) que suba a la aplicación.</li>
+          </ul>
+          <h3 class="org-terms__h">4. Permisos, autorizaciones y normativa local</h3>
+          <p>El organizador es el único responsable de tramitar y obtener de manera oportuna todas las licencias, permisos y avisos necesarios ante las autoridades competentes. Específicamente, deberá cumplir con la normativa de espectáculos públicos del estado de Hidalgo y del municipio donde se realice el evento, con las disposiciones de Protección Civil y, si aplica, con el pago de derechos ante la Sociedad de Autores y Compositores de México (SACM). Smart Tickets podrá solicitar en cualquier momento evidencia digital de dichos permisos y suspender la venta si no son acreditados.</p>
+          <h3 class="org-terms__h">5. Aforo y boletaje</h3>
+          <ul>
+            <li>El organizador es responsable de configurar el límite de boletos a la venta respetando estrictamente el aforo máximo autorizado por Protección Civil para el recinto.</li>
+            <li>Cada boleto emitido contará con un código QR único y de un solo uso para el control de acceso.</li>
+            <li>Queda prohibido emitir, duplicar o vender boletos fuera de la plataforma para el mismo evento.</li>
+          </ul>
+          <h3 class="org-terms__h">6. Precios, comisión y transparencia</h3>
+          <ul>
+            <li>De acuerdo con los lineamientos de transparencia de la PROFECO, el organizador debe registrar el precio real del boleto en pesos mexicanos (MXN).</li>
+            <li><strong>El precio registrado es el precio total que pagará el comprador.</strong> La aplicación no agrega cargos por servicio al comprador y se lo muestra desde el inicio del proceso de compra.</li>
+            <li>Smart Tickets cobrará una <strong>comisión del 7% sobre el precio de cada boleto vendido, la cual se descuenta al organizador</strong> en la liquidación (cláusula 11).</li>
+            <li>Conforme a los artículos 7 y 58 de la LFPC, queda prohibido que el organizador cobre cargos adicionales o comisiones no informadas al comprador al validar el acceso en taquilla.</li>
+          </ul>
+          <h3 class="org-terms__h">7. Publicidad y cambios en el evento</h3>
+          <p>El organizador se obliga a no publicar información engañosa. En caso de modificaciones en el elenco, horarios, fecha o locación, deberá actualizarlas inmediatamente en el panel de Smart Tickets y notificar a los compradores a través de los canales de la aplicación.</p>
+          <h3 class="org-terms__h">8. Cancelación, posposición y reembolsos</h3>
+          <ul>
+            <li><strong>Cancelación por causas imputables al organizador</strong> (logística, cancelación de artistas, falta de permisos u otras): el organizador se obliga a reembolsar al comprador el 100% del importe pagado por el boleto. Además, el consumidor tiene derecho a una compensación del 20% sobre el valor del boleto, conforme a los artículos 92 Bis y 92 Ter de la LFPC.</li>
+            <li><strong>Cancelación por causas no imputables al organizador</strong> (por ejemplo, fuerza mayor o caso fortuito): el comprador recibirá el reembolso del importe pagado por el boleto, sin la compensación adicional.</li>
+            <li><strong>Posposición:</strong> si el evento cambia de fecha, el comprador podrá elegir entre usar su boleto en la nueva fecha o solicitar la devolución íntegra del importe pagado.</li>
+            <li><strong>Plazo:</strong> como política de Smart Tickets, la devolución se realizará dentro de un máximo de <strong>30 días naturales</strong> a partir del aviso de cancelación o posposición.</li>
+            <li>Los reembolsos y compensaciones se pagan con el fondo de ventas retenido por la aplicación, y su costo corre a cargo del organizador.</li>
+          </ul>
+          <h3 class="org-terms__h">9. Acceso al evento y políticas de admisión</h3>
+          <p>El organizador se compromete a permitir el acceso a toda persona que presente un código QR legítimo emitido por la aplicación. Los criterios de restricción (como mayoría de edad o vestimenta especial) deben detallarse de forma explícita en la descripción del evento antes de la compra, para evitar violaciones a los derechos del consumidor.</p>
+          <h3 class="org-terms__h">10. Prohibición de acaparamiento y reventa</h3>
+          <p>Queda prohibido que el organizador, su personal o sus allegados utilicen cuentas ficticias dentro de la aplicación para acaparar boletos con el fin de revenderlos a un precio mayor. De detectarse patrones fraudulentos, Smart Tickets cancelará las cuentas involucradas y bloqueará los accesos asignados.</p>
+          <h3 class="org-terms__h">11. Liquidación y pago a organizadores</h3>
+          <p>Smart Tickets dispersará los fondos recaudados por la venta de boletos, <strong>menos la comisión del 7%</strong> y las retenciones por contracargos o reembolsos, en un plazo de 5 días hábiles posteriores a la realización exitosa del evento. No se realizarán liquidaciones anticipadas, con el fin de proteger el fondo de reembolso de los consumidores en caso de cancelación repentina.</p>
+          <h3 class="org-terms__h">12. Protección de datos personales</h3>
+          <p>En cumplimiento de la Ley Federal de Protección de Datos Personales en Posesión de los Particulares, el organizador acepta que solo recibirá de Smart Tickets los datos estrictamente necesarios para operar el evento (nombre del asistente y folio del boleto). Tiene prohibido usarlos para fines publicitarios ajenos, venderlos o transferirlos a terceros. Smart Tickets trata los datos conforme a su <strong>Aviso de Privacidad</strong>.</p>
+          <h3 class="org-terms__h">13. Contenido prohibido</h3>
+          <p>No se permitirá la publicación de eventos que vulneren las leyes mexicanas, promuevan explícitamente la violencia, discursos de odio, discriminación por cualquier índole o que involucren actividades ilícitas.</p>
+          <h3 class="org-terms__h">14. Suspensión del servicio</h3>
+          <p>Smart Tickets se reserva la facultad de dar de baja cualquier evento o bloquear la cuenta del organizador si existen indicios claros de fraude, quejas recurrentes ante la PROFECO, o si el organizador no demuestra contar con las autorizaciones del ayuntamiento correspondiente. En caso de baja de un evento, se reembolsará a los compradores conforme a la cláusula 8.</p>
+          <h3 class="org-terms__h">15. Deslinde de responsabilidad</h3>
+          <p>El organizador exime a Smart Tickets de la responsabilidad civil o laboral derivada de accidentes dentro del recinto, fallas técnicas de sonido o iluminación, sobrecupo, disputas con los artistas contratados o multas emitidas por las autoridades del estado de Hidalgo o del municipio, <strong>sin perjuicio de los derechos irrenunciables de los consumidores</strong> y de las responsabilidades que la ley no permita eximir.</p>
+          <h3 class="org-terms__h">16. Modificaciones de los términos</h3>
+          <p>La plataforma podrá actualizar estos términos en cualquier momento. Las nuevas condiciones aplicarán de manera inmediata a cada nuevo evento que el organizador publique con posterioridad a la fecha de modificación.</p>
+          <h3 class="org-terms__h">17. Legislación y jurisdicción aplicable</h3>
+          <p>Estos términos se rigen por las leyes federales de los Estados Unidos Mexicanos y la normativa vigente del estado de Hidalgo. Para cualquier controversia no conciliable a través de la PROFECO, las partes se someten a los tribunales competentes de Pachuca de Soto, Hidalgo, renunciando a cualquier otro fuero por razón de su domicilio presente o futuro.</p>
+          <h3 class="org-terms__h">18. Medios de contacto técnico y legal</h3>
+          <p>Para soporte técnico, aclaraciones de liquidaciones o requerimientos legales:</p>
+          <ul>
+            <li>Correo electrónico: smart.ticket.contacto@gmail.com</li>
+            <li>Teléfono de soporte: +52 771 131 0760</li>
+            <li>Domicilio operativo: Mixquiahuala de Juárez, Hidalgo, México.</li>
+          </ul>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <span class="small text-muted" id="org-terms-hint" aria-live="polite"></span>
+          <div class="d-flex gap-2 ms-auto">
+            <button type="button" class="btn btn-outline-secondary" id="org-btn-terms-decline">Declinar</button>
+            <button type="button" class="btn btn-stamp" id="org-btn-terms-accept" disabled>Aceptar y publicar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL ÉXITO ============ -->
+  <div class="modal fade" id="org-modal-success" tabindex="-1" aria-labelledby="orgModalTitle" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-center p-3">
+        <div class="modal-body">
+          <i class="bi bi-hourglass-split org-success-icon" id="org-success-icon"></i>
+          <h2 class="org-h mt-2" id="orgModalTitle">Evento enviado: falta verificarlo</h2>
+          <p class="fw-semibold mb-1" id="org-success-name"></p>
+          <p class="small text-muted mb-1" id="org-success-summary"></p>
+          <p class="small text-muted mb-3">ID: <code id="org-success-id"></code></p>
+          <div class="mb-3">
+            <div class="spinner-border spinner-border-sm me-2" id="org-verify-spinner" role="status" aria-hidden="true"></div>
+            <span class="small" id="org-verify-msg" aria-live="polite">Acércate al kiosko de verificación y muestra el objeto a la cámara. Esta ventana se actualiza sola.</span>
+          </div>
+          <div class="d-grid gap-2 d-none" id="org-success-actions">
+            <a class="btn btn-stamp" href="index.html#comprador">Ver en cartelera</a>
+            <a class="btn btn-stage" id="org-success-link" href="#">Ver página de venta</a>
+            <button type="button" class="btn btn-outline-stamp" id="org-btn-copy"><i class="bi bi-clipboard me-1"></i>Copiar enlace para compartir</button>
+          </div>
+          <div class="d-grid gap-2 mt-2">
+            <button type="button" class="btn btn-link text-muted" id="org-btn-another">Publicar otro evento</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ FOOTER ============ -->
+  <footer class="footer bg-ink text-paper">
+    <div class="container py-5">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <a class="navbar-brand brand-logo text-paper" href="index.html#inicio">
+            <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
+          </a>
+          <p class="text-paper-muted mt-3">
+            La plataforma donde compradores encuentran su próximo evento y organizadores lo hacen posible.</p>
+          <div class="social-icons mt-3">
+            <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+          </div>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h4 class="footer-heading">Navegación</h4>
+          <ul class="footer-links">
+            <li><a href="index.html#inicio">Inicio</a></li>
+            <li><a href="index.html#comprador">Eventos</a></li>
+            <li><a href="index.html#como-funciona">Cómo funciona</a></li>
+            <li><a href="index.html#quienes-somos">Quiénes somos</a></li>
+            <li><a href="index.html#organizador">Organizadores</a></li>
+          </ul>
+        </div>
+        <div class="col-6 col-lg-2">
+          <h4 class="footer-heading">Categorías</h4>
+          <ul class="footer-links">
+            <li><a href="index.html#comprador">Música</a></li>
+            <li><a href="index.html#comprador">Deportes</a></li>
+            <li><a href="index.html#comprador">Teatro</a></li>
+            <li><a href="index.html#comprador">Gastronomía</a></li>
+          </ul>
+        </div>
+        <div class="col-lg-4">
+          <h4 class="footer-heading">Contacto</h4>
+          <ul class="footer-links">
+            <li><i class="bi bi-envelope me-2"></i>smart.ticket.contacto@gmail.com</li>
+            <li><i class="bi bi-telephone me-2"></i>+52 771 131 0760</li>
+            <li><i class="bi bi-geo-alt me-2"></i>Mixquiahuala, Hidalgo</li>
+          </ul>
+        </div>
+      </div>
+      <hr class="footer-divider">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <p class="mb-0 text-paper-muted">© 2026 SmarTickets. Todos los derechos reservados.</p>
+        <div class="d-flex gap-3">
+          <a href="#" class="text-paper-muted small">Términos y condiciones</a>
+          <a href="#" class="text-paper-muted small">Aviso de privacidad</a>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="auth-nav.js"></script>
+  <script src="crear-evento.js"></script>
+</body>
+</html>

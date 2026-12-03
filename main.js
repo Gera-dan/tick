@@ -21,6 +21,25 @@
     events: [],
   };
 
+  // Tu login guarda el token de sesión en localStorage con esta llave
+  const TOKEN_KEY = 'entrada_token';
+  const LOGIN_PAGE = 'Cuenta.html';
+
+  function isLoggedIn() {
+    try {
+      return Boolean(window.localStorage.getItem(TOKEN_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  // Si no hay sesión, manda a iniciar sesión y devuelve false
+  function requireLogin() {
+    if (isLoggedIn()) return true;
+    window.location.href = LOGIN_PAGE;
+    return false;
+  }
+
   function normalizeText(value) {
     return typeof value === 'string' ? value.trim() : '';
   }
@@ -192,6 +211,16 @@
     buyButton.type = 'button';
     buyButton.setAttribute('aria-label', `Comprar boleto para ${eventName}`);
 
+    // Redirige al checkout pasando el ID del evento
+    buyButton.addEventListener('click', () => {
+      if (!requireLogin()) return;
+
+      const eventId = eventData?._id;
+      if (eventId) {
+        window.location.href = `evento.html?id=${encodeURIComponent(eventId)}`;
+      }
+    });
+
     const buyIcon = document.createElement('i');
     buyIcon.className = 'bi bi-cart-plus me-1';
     buyButton.appendChild(buyIcon);
@@ -316,6 +345,8 @@
 
     if (!refs.createEventForm) return;
 
+    if (!requireLogin()) return;
+
     showFormAlert('', 'success');
 
     if (!refs.createEventForm.checkValidity()) {
@@ -384,6 +415,24 @@
     refs.categoryFilter?.addEventListener('change', applyFilters);
     refs.searchBtn?.addEventListener('click', applyFilters);
     refs.createEventForm?.addEventListener('submit', submitEventForm);
+
+    // "Publicar mi evento" / "Crear mi evento": sin sesión van a iniciar sesión
+    document.querySelectorAll('a[href="crear-evento.html"]').forEach((link) => {
+      link.addEventListener('click', (clickEvent) => {
+        if (!isLoggedIn()) {
+          clickEvent.preventDefault();
+          window.location.href = LOGIN_PAGE;
+        }
+      });
+    });
+
+    // El modal "Publicar evento" solo se abre con sesión iniciada
+    document.getElementById('modalCrearEvento')?.addEventListener('show.bs.modal', (modalEvent) => {
+      if (!isLoggedIn()) {
+        modalEvent.preventDefault();
+        window.location.href = LOGIN_PAGE;
+      }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -418,3 +467,58 @@
   }
 });
 })();
+// ==========================================
+// MÓDULO DE RESEÑAS (Página Principal)
+// ==========================================
+document.addEventListener('DOMContentLoaded', () => {
+  const reviewContainer = document.getElementById('review-action-container');
+
+  // El nombre lo escribe el usuario al registrarse: se escapa antes de usarlo en innerHTML
+  const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+
+  if (reviewContainer) {
+    const token = localStorage.getItem('entrada_token');
+    const nombre = localStorage.getItem('entrada_nombre') || 'Usuario';
+
+    if (token) {
+      // 1. EL USUARIO TIENE SESIÓN: Mostrar el formulario para opinar
+      reviewContainer.innerHTML = `
+        <h4 class="h5 fw-bold mb-3 text-dark">¡Hola ${escapeHtml(nombre)}! Déjanos tu opinión</h4>
+        <p class="text-muted small mb-4">¿Cómo calificarías tu experiencia usando la plataforma de Entrada?</p>
+        <form id="form-resena" class="text-start">
+          <div class="mb-3 d-flex justify-content-center gap-2 text-warning fs-3" style="cursor: pointer;">
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star-fill"></i>
+            <i class="bi bi-star"></i>
+          </div>
+          <div class="mb-3">
+            <textarea class="form-control border-secondary" rows="3" placeholder="Escribe tu reseña sobre nuestro servicio..." required></textarea>
+          </div>
+          <button type="submit" class="btn btn-stage w-100 py-2 fw-bold">Publicar reseña</button>
+        </form>
+      `;
+
+      // Simulación del envío de la reseña
+      const formResena = document.getElementById('form-resena');
+      formResena.addEventListener('submit', (e) => {
+        e.preventDefault();
+        alert('¡Gracias por tu reseña! Ha sido enviada y pronto aparecerá en la plataforma.');
+        formResena.reset();
+      });
+
+    } else {
+      // 2. EL USUARIO NO TIENE SESIÓN: Bloquear y pedir Login
+      reviewContainer.innerHTML = `
+        <h4 class="h5 fw-bold mb-2 text-dark">¿Ya usaste SmarTickets?</h4>
+        <p class="text-muted mb-4">Solo los usuarios registrados pueden dejar una reseña sobre el servicio. Inicia sesión para compartir tu experiencia con la comunidad.</p>
+        <a href="Cuenta.html" class="btn btn-outline-stamp px-4 py-2 fw-bold">
+          <i class="bi bi-box-arrow-in-right me-2"></i> Iniciar sesión para opinar
+        </a>
+      `;
+    }
+  }
+});

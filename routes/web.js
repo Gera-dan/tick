@@ -1,10 +1,13 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const crypto = require('crypto');
 const rateLimit = require('express-rate-limit');
 const router = express.Router();
 const Event = require('../models/Event');
 const User = require('../models/User');
+const Order = require('../models/Order');
 const { enviarCodigoVerificacion } = require('../config/mailer');
+const { crearToken, requireAuth } = require('../config/auth');
 
 // Cuánto dura vivo el código antes de caducar
 const CODIGO_VIGENCIA_MS = 15 * 60 * 1000; // 15 minutos
@@ -43,7 +46,15 @@ const verificationRateLimit = rateLimit({
 
 router.get('/api/events', async (req, res) => {
   try {
-    const events = await Event.find().sort({ fechaHora: 1 });
+    const fechaActual = new Date();
+    
+    // Solo eventos futuros Y ya verificados con la XIAO.
+    // (Los eventos viejos que no tienen el campo se consideran verificados.)
+    const events = await Event.find({
+      fechaHora: { $gte: fechaActual },
+      estadoVerificacion: { $nin: ['pendiente', 'rechazado'] }
+    }).sort({ fechaHora: 1 }); // 1 para ordenar del más cercano al más lejano en el tiempo
+    
     return res.status(200).json(events);
   } catch (error) {
     return res.status(500).json({ message: 'Error al obtener los eventos', error: error.message });
@@ -52,7 +63,20 @@ router.get('/api/events', async (req, res) => {
 
 router.post('/api/events', async (req, res) => {
   try {
-    const nuevoEvento = await Event.create(req.body);
+    // Solo se aceptan estos campos. El estado de verificación lo decide el servidor,
+    // nunca el navegador: todo evento nuevo nace 'pendiente' hasta que la XIAO lo verifique.
+    const b = req.body || {};
+    const nuevoEvento = await Event.create({
+      nombre: b.nombre,
+      categoria: b.categoria,
+      fechaHora: b.fechaHora,
+      ubicacion: b.ubicacion,
+      descripcion: b.descripcion,
+      precioBoleto: b.precioBoleto,
+      cantidadBoletos: b.cantidadBoletos,
+      imagen: b.imagen,
+      estadoVerificacion: 'pendiente',
+    });
     return res.status(201).json(nuevoEvento);
   } catch (error) {
     return res.status(400).json({ message: 'Error al crear el evento', error: error.message });
@@ -279,8 +303,8 @@ router.post('/api/users/login', loginRateLimit, async (req, res) => {
       });
     }
 
-    // Token simple stateless para el sprint
-    const token = crypto.randomBytes(32).toString('hex');
+    // Token firmado: el servidor puede comprobar que es auténtico (ver config/auth.js)
+    const token = crearToken(user._id);
 
     return res.status(200).json({
       message: 'Inicio de sesión exitoso.',
@@ -298,23 +322,240 @@ router.post('/api/users/login', loginRateLimit, async (req, res) => {
   }
 });
 
-// @route   GET /seed
-// @desc    Insertar datos de prueba si la colección está vacía
-//          (útil para inicializar la base de datos tras el despliegue en Railway)
-router.get('/seed', async (req, res) => {
+// @route   GET /api/users/me
+// @desc    Devuelve los datos del usuario con sesión iniciada (valida el token)
+router.get('/api/users/me', requireAuth, (req, res) => {
+  return res.status(200).json({
+    _id: req.user._id,
+    nombre: req.user.nombre,
+    correo: req.user.correo,
+  });
+});
+
+// ==========================================
+// RUTAS DE GESTIÓN DE CUENTA (NUEVAS)
+// ==========================================
+
+// @route   PUT /api/users/me
+// @desc    Actualizar el nombre del usuario
+router.put('/api/users/me', requireAuth, async (req, res) => {
   try {
-    const count = await Event.countDocuments();
-    if (count > 0) return res.status(200).json({ message: 'La base de datos ya contiene eventos. No se insertaron datos de prueba.', totalEventos: count });
-    const eventosDePrueba = [
-      { nombre: 'Concierto de Rock en Vivo', categoria: 'Música', fechaHora: new Date('2026-11-15T20:00:00'), ubicacion: 'Foro Sol, Ciudad de México', descripcion: 'Una noche épica de rock con las mejores bandas nacionales e internacionales.', precioBoleto: 850, cantidadBoletos: 5000, imagen: 'https://placehold.co/600x400?text=Rock+Concert' },
-      { nombre: 'Festival de Comedia Stand-Up', categoria: 'Comedia', fechaHora: new Date('2026-10-02T19:30:00'), ubicacion: 'Teatro Metropólitan, Ciudad de México', descripcion: 'Los mejores comediantes del momento en una sola noche llena de risas.', precioBoleto: 450, cantidadBoletos: 1200, imagen: 'https://placehold.co/600x400?text=Stand+Up' },
-      { nombre: 'Final de Liga - Fútbol', categoria: 'Deportes', fechaHora: new Date('2026-12-05T17:00:00'), ubicacion: 'Estadio Azteca, Ciudad de México', descripcion: 'El partido decisivo del campeonato. ¡No te lo pierdas!', precioBoleto: 1200, cantidadBoletos: 8000, imagen: 'https://placehold.co/600x400?text=Futbol' },
-      { nombre: 'Obra de Teatro: Hamlet', categoria: 'Teatro', fechaHora: new Date('2026-09-20T18:00:00'), ubicacion: 'Teatro de la Ciudad, Guadalajara', descripcion: 'Una reinterpretación moderna del clásico de Shakespeare.', precioBoleto: 380, cantidadBoletos: 600, imagen: 'https://placehold.co/600x400?text=Teatro' },
-      { nombre: 'Expo Gastronómica Internacional', categoria: 'Gastronomía', fechaHora: new Date('2026-10-18T11:00:00'), ubicacion: 'Centro Citibanamex, Ciudad de México', descripcion: 'Degusta platillos de chefs reconocidos a nivel mundial.', precioBoleto: 300, cantidadBoletos: 3000, imagen: 'https://placehold.co/600x400?text=Gastronomia' },
-    ];
-    const eventosInsertados = await Event.insertMany(eventosDePrueba);
-    return res.status(201).json({ message: '✅ Datos de prueba insertados correctamente.', totalEventos: eventosInsertados.length, eventos: eventosInsertados });
-  } catch (error) { return res.status(500).json({ message: 'Error al insertar los datos de prueba', error: error.message }); }
+    const { nombre } = req.body;
+    if (!nombre || nombre.trim().length < 3) {
+      return res.status(400).json({ message: 'El nombre debe tener al menos 3 caracteres.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    user.nombre = nombre.trim();
+    await user.save();
+
+    return res.status(200).json({ 
+      message: 'Información actualizada correctamente.',
+      user: { _id: user._id, nombre: user.nombre, correo: user.correo }
+    });
+  } catch (error) {
+    console.error('Error en /api/users/me PUT:', error);
+    return res.status(500).json({ message: 'Error al actualizar información.' });
+  }
+});
+
+// @route   POST /api/users/solicitar-cambio-password
+// @desc    Genera un nuevo código de verificación y lo envía al correo del usuario autenticado
+router.post('/api/users/solicitar-cambio-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    user.codigoVerificacion = codigoCifrado;
+    user.codigoExpira = new Date(Date.now() + CODIGO_VIGENCIA_MS);
+    await user.save();
+
+    await enviarCodigoVerificacion(user.correo, user.nombre, codigo);
+
+    return res.status(200).json({ message: 'Te hemos enviado un código de seguridad a tu correo.' });
+  } catch (error) {
+    console.error('Error en /api/users/solicitar-cambio-password:', error);
+    return res.status(500).json({ message: 'Error al enviar el código de seguridad.' });
+  }
+});
+
+// @route   POST /api/users/cambiar-password
+// @desc    Valida el código enviado al correo y actualiza la contraseña
+router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const { codigo, nuevaPassword } = req.body;
+    
+    // Incluimos los campos ocultos para poder verificar el código
+    const user = await User.findById(req.user._id).select('+codigoVerificacion +codigoExpira');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    if (!nuevaPassword || nuevaPassword.length < 8) {
+      return res.status(400).json({ message: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+    }
+
+    const esValido = await user.verificarCodigo(codigo);
+    if (!esValido) return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+
+    // Cambiamos el password (el hook pre-save de Mongoose lo cifrará automáticamente)
+    user.password = nuevaPassword;
+    user.codigoVerificacion = undefined;
+    user.codigoExpira = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: '¡Contraseña actualizada con éxito!' });
+  } catch (error) {
+    console.error('Error en /api/users/cambiar-password:', error);
+    return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
+  }
+});
+// @route   GET /api/users/mis-compras
+// @desc    Obtener el historial de boletos pagados por el usuario
+router.get('/api/users/mis-compras', requireAuth, async (req, res) => {
+  try {
+    // Solo compras ya pagadas (las pendientes, expiradas o reembolsadas no son boletos)
+    const compras = await Order.find({ usuario: req.user._id, estado: 'pagada' }).sort({ createdAt: -1 });
+
+    const historial = compras.map((compra) => ({
+      _id: compra._id,
+      folio: compra.folio || '',
+      eventoNombre: compra.nombreEvento || 'Evento sin nombre',
+      fechaEvento: compra.fechaEvento || null,
+      ubicacion: compra.ubicacionEvento || '',
+      cantidad: compra.cantidad || 1,
+      totalCobrado: compra.total || 0,
+      estado: compra.estado,
+      boletos: (compra.boletos || []).map((b) => b.codigo),
+    }));
+
+    return res.status(200).json(historial);
+  } catch (error) {
+    console.error('Error al obtener compras:', error);
+    return res.status(500).json({ message: 'No se pudo obtener tu historial.' });
+  }
+});
+// ==========================================
+// GESTIÓN DE PERFIL Y RECUPERACIÓN DE CONTRASEÑA
+// ==========================================
+
+// 1. ACTUALIZAR INFORMACIÓN DEL PERFIL (Con sesión)
+router.put('/api/users/me', requireAuth, async (req, res) => {
+  try {
+    const { nombre } = req.body;
+    if (!nombre || nombre.trim().length < 3) {
+      return res.status(400).json({ message: 'El nombre debe tener al menos 3 caracteres.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    user.nombre = nombre.trim();
+    await user.save();
+
+    return res.status(200).json({ 
+      message: 'Información actualizada correctamente.',
+      user: { _id: user._id, nombre: user.nombre, correo: user.correo }
+    });
+  } catch (error) {
+    console.error('Error en /api/users/me PUT:', error);
+    return res.status(500).json({ message: 'Error al actualizar información.' });
+  }
+});
+
+// 2. SOLICITAR CÓDIGO - OLVIDÉ MI CONTRASEÑA (Sin sesión)
+router.post('/api/users/recuperar-password', verificationRateLimit, async (req, res) => {
+  try {
+    const { correo } = req.body;
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    if (!normalizedCorreo) return res.status(400).json({ message: 'El correo es obligatorio.' });
+
+    const user = await User.findOne({ correo: normalizedCorreo });
+    if (!user) return res.status(404).json({ message: 'No encontramos una cuenta con ese correo.' });
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    user.codigoVerificacion = codigoCifrado;
+    user.codigoExpira = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
+    await user.save();
+
+    await enviarCodigoVerificacion(user.correo, user.nombre, codigo);
+    return res.status(200).json({ message: 'Te hemos enviado un código de recuperación a tu correo.' });
+  } catch (error) {
+    console.error('Error en recuperar-password:', error);
+    return res.status(500).json({ message: 'Error al solicitar el código.' });
+  }
+});
+
+// 3. VALIDAR CÓDIGO Y RESTABLECER CONTRASEÑA (Sin sesión)
+router.post('/api/users/restablecer-password', verificationRateLimit, async (req, res) => {
+  try {
+    const { correo, codigo, nuevaPassword } = req.body;
+    const normalizedCorreo = typeof correo === 'string' ? correo.trim().toLowerCase() : '';
+    
+    if (!normalizedCorreo || !codigo || !nuevaPassword) return res.status(400).json({ message: 'Faltan datos obligatorios.' });
+    if (nuevaPassword.length < 8) return res.status(400).json({ message: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+
+    const user = await User.findOne({ correo: normalizedCorreo }).select('+codigoVerificacion +codigoExpira');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const esValido = await user.verificarCodigo(codigo);
+    if (!esValido) return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+
+    user.password = nuevaPassword;
+    user.codigoVerificacion = undefined;
+    user.codigoExpira = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: '¡Contraseña restablecida con éxito! Ya puedes iniciar sesión.' });
+  } catch (error) {
+    console.error('Error en restablecer-password:', error);
+    return res.status(500).json({ message: 'Error al restablecer la contraseña.' });
+  }
+});
+
+// 4. SOLICITAR CÓDIGO PARA CAMBIAR CONTRASEÑA (Con sesión iniciada en Dashboard)
+router.post('/api/users/solicitar-cambio-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    const { codigo, codigoCifrado } = await User.generarCodigoVerificacion();
+    user.codigoVerificacion = codigoCifrado;
+    user.codigoExpira = new Date(Date.now() + 15 * 60 * 1000); // 15 minutos
+    await user.save();
+
+    await enviarCodigoVerificacion(user.correo, user.nombre, codigo);
+    return res.status(200).json({ message: 'Te hemos enviado un código de seguridad a tu correo.' });
+  } catch (error) {
+    console.error('Error en solicitar-cambio-password:', error);
+    return res.status(500).json({ message: 'Error al enviar el código.' });
+  }
+});
+
+// 5. VALIDAR CÓDIGO Y CAMBIAR CONTRASEÑA (Con sesión iniciada en Dashboard)
+router.post('/api/users/cambiar-password', requireAuth, verificationRateLimit, async (req, res) => {
+  try {
+    const { codigo, nuevaPassword } = req.body;
+    
+    const user = await User.findById(req.user._id).select('+codigoVerificacion +codigoExpira');
+    if (!user) return res.status(404).json({ message: 'Usuario no encontrado.' });
+
+    if (!nuevaPassword || nuevaPassword.length < 8) return res.status(400).json({ message: 'La nueva contraseña debe tener al menos 8 caracteres.' });
+
+    const esValido = await user.verificarCodigo(codigo);
+    if (!esValido) return res.status(400).json({ message: 'El código es incorrecto o ya expiró.' });
+
+    user.password = nuevaPassword;
+    user.codigoVerificacion = undefined;
+    user.codigoExpira = undefined;
+    await user.save();
+
+    return res.status(200).json({ message: '¡Contraseña actualizada con éxito!' });
+  } catch (error) {
+    console.error('Error en cambiar-password:', error);
+    return res.status(500).json({ message: 'Error al cambiar la contraseña.' });
+  }
 });
 
 module.exports = router;

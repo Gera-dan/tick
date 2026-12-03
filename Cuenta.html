@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Entrada — Mi cuenta</title>
-  <meta name="description" content="Inicia sesión o crea tu cuenta en Entrada para acceder al módulo de boletaje digital.">
+  <title>SmarTickets — Mi cuenta</title>
+  <meta name="description" content="Inicia sesión o crea tu cuenta en SmarTickets para acceder al módulo de boletaje digital.">
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -35,6 +35,13 @@
       border-color: var(--ink, #000);
     }
   </style>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ENTRADA26"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VWK1BHL7QF');
+  </script>
 </head>
 <body>
 
@@ -42,7 +49,7 @@
   <nav class="navbar navbar-expand-lg navbar-light bg-paper sticky-top shadow-sm">
     <div class="container">
       <a class="navbar-brand brand-logo" href="index.html#inicio">
-        <i class="bi bi-ticket-perforated-fill"></i> Entrada
+        <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
       </a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-controls="navMenu" aria-expanded="false" aria-label="Abrir menú">
         <span class="navbar-toggler-icon"></span>
@@ -56,18 +63,6 @@
           <li class="nav-item"><a class="nav-link" href="index.html#quienes-somos">Quiénes somos</a></li>
           <li class="nav-item"><a class="nav-link" href="index.html#contacto">Contacto</a></li>
         </ul>
-        <div class="d-flex flex-column flex-lg-row gap-2">
-          <a href="cuenta.html" id="navLoginBtn" class="btn btn-outline-stamp">
-            <i class="bi bi-box-arrow-in-right me-1"></i>Iniciar sesión
-          </a>
-          <a href="cuenta.html?tab=registro" class="btn btn-stamp">
-            <i class="bi bi-person-plus me-1"></i>Registrarme
-          </a>
-          <a href="index.html#comprador" class="btn btn-outline-stamp">Comprar boletos</a>
-          <a href="index.html#comprador" class="btn btn-stage">
-            Publicar mi evento
-          </a>
-        </div>
       </div>
     </div>
   </nav>
@@ -95,44 +90,31 @@
               <button type="button" class="tab-btn" id="tabRegisterBtn">Crear cuenta</button>
             </div>
 
-            <!-- ===================== LOGIN ===================== -->
+           <!-- ===================== LOGIN ===================== -->
             <section id="loginSection">
               <div id="loginAlert" class="alert d-none" role="alert" aria-live="polite"></div>
 
               <form id="loginForm" novalidate>
                 <div class="mb-3">
                   <label for="loginCorreo" class="form-label">Correo electrónico</label>
-                  <input
-                    type="email"
-                    class="form-control"
-                    id="loginCorreo"
-                    name="correo"
-                    autocomplete="email"
-                    required>
+                  <input type="email" class="form-control" id="loginCorreo" name="correo" autocomplete="email" required>
                   <div class="invalid-feedback">Ingresa un correo válido.</div>
                 </div>
 
-                <div class="mb-4">
+                <div class="mb-1">
                   <label for="loginPassword" class="form-label">Contraseña</label>
                   <div class="input-group">
-                    <input
-                      type="password"
-                      class="form-control"
-                      id="loginPassword"
-                      name="password"
-                      minlength="8"
-                      autocomplete="current-password"
-                      required>
-                    <button
-                      class="btn btn-outline-secondary"
-                      type="button"
-                      id="togglePasswordBtn"
-                      aria-label="Mostrar/ocultar contraseña"
-                      title="Mostrar contraseña">
+                    <input type="password" class="form-control" id="loginPassword" name="password" minlength="8" autocomplete="current-password" required>
+                    <button class="btn btn-outline-secondary" type="button" id="togglePasswordBtn" aria-label="Mostrar/ocultar contraseña" title="Mostrar contraseña">
                       <i class="bi bi-eye" id="togglePasswordIcon"></i>
                     </button>
                   </div>
                   <div class="invalid-feedback d-block" id="passwordFeedback" style="display:none!important;"></div>
+                </div>
+
+                <!-- Botón ¿Olvidaste tu contraseña? -->
+                <div class="text-end mb-4">
+                  <button type="button" id="btnForgotPass" class="btn btn-link p-0 text-decoration-none small text-muted">¿Olvidaste tu contraseña?</button>
                 </div>
 
                 <button type="submit" id="loginSubmitBtn" class="btn btn-stage w-100">
@@ -145,16 +127,6 @@
                 <button type="button" class="btn btn-link p-0 fw-semibold text-decoration-none" id="goToRegisterLink">Regístrate gratis</button>
               </p>
             </section>
-            <!-- INICIO CRITERIO 07: ACCESO A HISTORIAL -->
-            <div class="mt-4 p-3 rounded border border-secondary text-center" style="background-color: rgba(255, 255, 255, 0.05);">
-              <h4 class="h6 text-paper mb-2"><i class="bi bi-clock-history me-2"></i>Historial de Actividad</h4>
-              <p class="text-paper-muted small mb-3">Revisa el estado de tus boletos y compras anteriores.</p>
-              <a href="#" class="btn btn-outline-stamp btn-sm w-100">
-                Ver mi historial de compras
-              </a>
-            </div>
-            <!-- FIN CRITERIO 07 -->
-
             <!-- ===================== REGISTRO ===================== -->
             <section id="registerSection" class="d-none">
               <div id="registerAlert" class="alert d-none" role="alert" aria-live="polite"></div>
@@ -223,6 +195,43 @@
                   </div>
                 </div>
                 <!-- FIN CRITERIO 07 -->
+                 
+                 <!-- ===================== RECUPERAR CONTRASEÑA ===================== -->
+            <section id="recoverSection" class="d-none">
+              <div id="recoverAlert" class="alert d-none" role="alert" aria-live="polite"></div>
+              <div class="text-center mb-4">
+                <h2 class="h5 fw-bold text-dark">Recuperar contraseña</h2>
+                <p class="text-muted small">Ingresa tu correo para enviarte un código de seguridad.</p>
+              </div>
+
+              <!-- Paso 1: Pedir correo -->
+              <form id="recoverEmailForm" novalidate>
+                <div class="mb-3">
+                  <label for="recoverCorreo" class="form-label">Correo electrónico</label>
+                  <input type="email" class="form-control" id="recoverCorreo" required>
+                  <div class="invalid-feedback">Ingresa tu correo.</div>
+                </div>
+                <button type="submit" id="recoverEmailBtn" class="btn btn-stage w-100"><i class="bi bi-envelope me-1"></i> Enviar código</button>
+              </form>
+
+              <!-- Paso 2: Código y nueva contraseña -->
+              <form id="recoverPassForm" class="d-none" novalidate>
+                <div class="alert alert-success small mb-3 text-center"><i class="bi bi-check-circle me-1"></i>Código enviado. Revisa tu correo.</div>
+                <div class="mb-3">
+                  <label for="recoverCodigo" class="form-label">Código de verificación</label>
+                  <input type="text" class="form-control text-center fs-4" id="recoverCodigo" maxlength="6" inputmode="numeric" required style="letter-spacing: 0.4em;">
+                </div>
+                <div class="mb-4">
+                  <label for="recoverNuevaPass" class="form-label">Nueva contraseña</label>
+                  <input type="password" class="form-control" id="recoverNuevaPass" minlength="8" required>
+                </div>
+                <button type="submit" id="recoverPassBtn" class="btn btn-danger w-100">Guardar nueva contraseña</button>
+              </form>
+
+              <p class="text-center mt-4 mb-0">
+                <button type="button" id="backToLoginBtn" class="btn btn-link p-0 fw-semibold text-decoration-none"><i class="bi bi-arrow-left me-1"></i> Volver a Iniciar sesión</button>
+              </p>
+            </section>
 
                 <button type="submit" id="registerSubmitBtn" class="btn btn-stage w-100">
                   <i class="bi bi-person-check me-1"></i>Crear cuenta

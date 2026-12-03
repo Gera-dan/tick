@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Entrada — Mi panel</title>
-  <meta name="description" content="Tu panel personal en Entrada: explora próximos eventos y gestiona tus boletos.">
+  <title>SmarTickets — Mi panel</title>
+  <meta name="description" content="Tu panel personal en SmarTickets: explora próximos eventos y gestiona tus boletos.">
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/custom.css">
@@ -68,6 +69,7 @@
     .dashboard-nav .nav-user-email {
       font-size: 0.78rem;
       color: var(--ink-soft);
+      
     }
 
     /* ── Skeleton loader ──────────────────────────────────── */
@@ -108,18 +110,24 @@
       letter-spacing: 0.05em;
     }
   </style>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-ENTRADA26"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-VWK1BHL7QF');
+  </script>
 </head>
 <body>
 
   <!-- ============ NAVBAR ============ -->
   <nav class="navbar navbar-expand-lg navbar-light bg-paper sticky-top shadow-sm dashboard-nav">
     <div class="container">
-      <a class="navbar-brand" href="dashboard.html">
-       <i class="bi bi-ticket-perforated-fill"></i> Entrada
+      <a class="navbar-brand brand-logo" href="dashboard.html">
+       <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
       </a>
 
-      <button class=
-      "navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#dashNavMenu" aria-controls="dashNavMenu" aria-expanded="false" aria-label="Abrir menú">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#dashNavMenu" aria-controls="dashNavMenu" aria-expanded="false" aria-label="Abrir menú">
         <span class="navbar-toggler-icon"></span>
       </button>
 
@@ -127,10 +135,12 @@
         <ul class="navbar-nav mx-auto mb-2 mb-lg-0 gap-lg-2">
           <li class="nav-item"><a class="nav-link" href="#bienvenida">Inicio</a></li>
           <li class="nav-item"><a class="nav-link" href="#proximos-eventos">Eventos</a></li>
+          <li class="nav-item"><a class="nav-link" href="#como-funciona">Cómo funciona</a></li>
+          <li class="nav-item"><a class="nav-link" href="#contacto">Contacto</a></li>
         </ul>
 
         <div class="d-flex align-items-center gap-3">
-          <!-- Info del usuario -->
+          <!-- 1. Info del usuario (Avatar, Nombre y Correo) -->
           <div class="d-flex align-items-center gap-2">
             <div class="user-avatar" id="userAvatarInitial" aria-hidden="true">?</div>
             <div class="d-none d-lg-block">
@@ -138,10 +148,22 @@
               <p class="nav-user-email mb-0" id="navUserEmail"></p>
             </div>
           </div>
-          <!-- Botón logout -->
+
+          <!-- Botón de ajustes de cuenta -->
+            <button class="btn btn-link text-dark p-0 ms-2" data-bs-toggle="modal" data-bs-target="#modalPerfil" title="Ajustes de cuenta">
+              <i class="bi bi-gear-fill fs-5"></i>
+            </button>
+          
+
+          <!-- 2. Botón Publicar Evento (Ahora en medio) -->
+          <a href="crear-evento.html" class="btn btn-stage btn-sm d-none d-lg-inline-flex align-items-center">
+            <i class="bi bi-plus-circle me-1"></i> Publicar mi evento
+          </a>
+          <!-- 3. Botón de Cerrar sesión -->
           <button id="logoutBtn" class="btn btn-outline-stamp btn-sm">
             <i class="bi bi-box-arrow-right me-1"></i>Cerrar sesión
           </button>
+          
         </div>
       </div>
     </div>
@@ -157,12 +179,17 @@
           </span>
           <h1>¡Hola, <span id="heroUserName">amigo</span>!</h1>
           <p>
-            Bienvenido a tu panel de <strong>Entrada</strong>. Aquí puedes explorar los
-            próximos eventos disponibles y adquirir tus boletos sin salir de tu cuenta.
+            Bienvenido a tu panel de <strong>SmarTickets</strong>. Aquí puedes explorar los
+            próximos eventos disponibles, adquirir tus boletos o publicar tus propias funciones.
           </p>
-          <a href="#proximos-eventos" class="btn btn-stamp btn-lg mt-2">
-            <i class="bi bi-calendar-event me-2"></i>Ver próximos eventos
-          </a>
+          <div class="d-flex flex-wrap gap-2 mt-2">
+            <a href="#proximos-eventos" class="btn btn-stamp btn-lg">
+              <i class="bi bi-calendar-event me-2"></i>Ver próximos eventos
+            </a>
+            <a href="crear-evento.html" class="btn btn-outline-light btn-lg">
+              <i class="bi bi-plus-circle me-2"></i>Publicar evento
+            </a>
+          </div>
         </div>
         <div class="col-lg-4 text-center">
           <i class="bi bi-ticket-perforated-fill" style="font-size:8rem; opacity:0.15;"></i>
@@ -201,23 +228,32 @@
         </p>
       </div>
 
+      <!-- Buscador -->
+      <div class="search-bar mb-5">
+        <div class="input-group input-group-lg">
+          <span class="input-group-text" id="searchLabel"><i class="bi bi-search"></i></span>
+          <input type="text" id="searchInput" class="form-control" placeholder="Busca un evento, artista o lugar" aria-label="Buscar evento" aria-describedby="searchLabel">
+          <select id="categoryFilter" class="form-select" aria-label="Filtrar por categoría" style="max-width: 220px;">
+            <option value="todas" selected>Todas las categorías</option>
+            <option value="Música">Música</option>
+            <option value="Comedia">Comedia</option>
+            <option value="Deportes">Deportes</option>
+            <option value="Teatro">Teatro</option>
+            <option value="Gastronomía">Gastronomía</option>
+          </select>
+          <button class="btn btn-stamp" type="button" id="searchBtn">Buscar</button>
+        </div>
+      </div>
+
       <!-- Alerta de error al cargar eventos -->
       <div id="eventsAlert" class="alert alert-danger d-none" role="alert"></div>
 
-      <!-- Grid de eventos (se rellena dinámicamente) -->
+      <!-- Grid de eventos -->
       <div id="eventsGrid" class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
-
         <!-- Skeletons visibles mientras carga -->
-        <div class="col skeleton-wrapper">
-          <div class="skeleton skeleton-card"></div>
-        </div>
-        <div class="col skeleton-wrapper">
-          <div class="skeleton skeleton-card"></div>
-        </div>
-        <div class="col skeleton-wrapper">
-          <div class="skeleton skeleton-card"></div>
-        </div>
-
+        <div class="col skeleton-wrapper"><div class="skeleton skeleton-card"></div></div>
+        <div class="col skeleton-wrapper"><div class="skeleton skeleton-card"></div></div>
+        <div class="col skeleton-wrapper"><div class="skeleton skeleton-card"></div></div>
       </div>
 
       <!-- Estado vacío -->
@@ -227,17 +263,319 @@
       </div>
     </div>
   </section>
+<!-- ============ HISTORIAL DE COMPRAS ============ -->
+  <section id="historial-compras" class="section bg-paper" style="border-top: 1px dashed #e2e8f0;">
+    <div class="container py-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="section-title mb-0"><i class="bi bi-clock-history text-stamp me-2" style="color: var(--stamp-red);"></i>Mi Historial de Compras</h2>
+      </div>
+      
+      <!-- Contenedor dinámico de los boletos comprados -->
+      <div id="historialGrid" class="row g-4">
+        <div class="col-12 text-center text-muted py-4" id="historialLoading">
+          <div class="spinner-border spinner-border-sm me-2" role="status" style="color: var(--stamp-red);"></div> Cargando tus boletos...
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RESEÑAS DE LA COMUNIDAD ============ -->
+  <section id="resenas-comunidad" class="section bg-paper" style="border-top: 1px dashed #e2e8f0;">
+    <div class="container py-4">
+      <div class="text-center mb-5">
+        <h2 class="section-title">Reseñas de la Comunidad</h2>
+        <p class="section-lead mx-auto">
+          Transparencia total: lee lo que todos opinan sobre el servicio de SmarTickets y comparte tu propia experiencia.
+        </p>
+      </div>
+
+      <!-- Formulario para dejar reseña -->
+      <div class="row justify-content-center mb-5">
+        <div class="col-md-8">
+          <div class="card border border-secondary p-4 rounded-4 shadow-sm" style="background-color: rgba(0, 172, 172, 0.05);">
+            <h4 class="h5 fw-bold mb-3 text-dark">Déjanos tu opinión</h4>
+            <form id="form-resena-dashboard" class="text-start">
+              <div class="mb-3 d-flex gap-2 text-warning fs-3" id="star-rating" style="cursor: pointer;">
+                <i class="bi bi-star-fill"></i>
+                <i class="bi bi-star-fill"></i>
+                <i class="bi bi-star-fill"></i>
+                <i class="bi bi-star-fill"></i>
+                <i class="bi bi-star-fill"></i>
+              </div>
+              <div class="mb-3">
+                <textarea class="form-control border-secondary" id="resena-texto" rows="3" placeholder="Escribe tu reseña sobre nuestro servicio..." required></textarea>
+              </div>
+              <button type="submit" class="btn btn-stage w-100 py-2 fw-bold">Publicar reseña</button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contenedor dinámico para todas las reseñas -->
+      <div id="reviewsGrid" class="row g-4"></div>
+    </div>
+  </section>
+
+  <!-- ============ CÓMO FUNCIONA ============ -->
+  <section id="como-funciona" class="section bg-paper">
+    <div class="container">
+      <h2 class="section-title text-center">Cómo funciona</h2>
+      <p class="section-lead text-center mx-auto" style="max-width: 640px;">Tres pasos entre tú y tu próximo evento.</p>
+
+      <div class="row g-4 mt-3">
+        <div class="col-md-4">
+          <div class="step-card">
+            <span class="step-number">1</span>
+            <h3>Explora</h3>
+            <p>Busca por nombre, categoría o ciudad y descubre qué está pasando cerca de ti.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="step-card">
+            <span class="step-number">2</span>
+            <h3>Elige tus boletos</h3>
+            <p>Revisa el precio, la fecha y el lugar, y aparta la cantidad de boletos que necesitas.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="step-card">
+            <span class="step-number">3</span>
+            <h3>Disfruta el evento</h3>
+            <p>Recibe la confirmación y preséntala el día del evento. Así de simple.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="tear-divider tear-divider--to-ink" aria-hidden="true"></div>
 
   <!-- ============ FOOTER ============ -->
-  <footer class="bg-ink py-4">
-    <div class="container text-center">
-      <p class="text-paper-muted mb-0" style="font-size:0.88rem;">
-        &copy; 2026 <strong class="text-paper">Entrada</strong> — Smart Ticket · Sprint 2
-      </p>
+  <footer id="contacto" class="footer bg-ink text-paper">
+    <div class="container py-5">
+      <div class="row g-4">
+        <div class="col-lg-4">
+          <a class="navbar-brand brand-logo text-paper" href="dashboard.html">
+            <i class="bi bi-ticket-perforated-fill"></i> SmarTickets
+          </a>
+          <p class="text-paper-muted mt-3">
+            La plataforma donde compradores encuentran su próximo evento y organizadores lo hacen posible.
+          </p>
+          <div class="social-icons mt-3">
+            <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
+            <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
+            <a href="#" aria-label="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+            <a href="#" aria-label="TikTok"><i class="bi bi-tiktok"></i></a>
+          </div>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h4 class="footer-heading">Navegación</h4>
+          <ul class="footer-links">
+            <li><a href="#bienvenida">Inicio</a></li>
+            <li><a href="#proximos-eventos">Eventos</a></li>
+            <li><a href="#como-funciona">Cómo funciona</a></li>
+            <li><a href="index.html#quienes-somos">Quiénes somos</a></li>
+          </ul>
+        </div>
+
+        <div class="col-6 col-lg-2">
+          <h4 class="footer-heading">Categorías</h4>
+          <ul class="footer-links">
+            <li><a href="#proximos-eventos">Música</a></li>
+            <li><a href="#proximos-eventos">Deportes</a></li>
+            <li><a href="#proximos-eventos">Teatro</a></li>
+            <li><a href="#proximos-eventos">Gastronomía</a></li>
+          </ul>
+        </div>
+
+        <div class="col-lg-4">
+          <h4 class="footer-heading">Contacto</h4>
+          <ul class="footer-links">
+            <li><i class="bi bi-envelope me-2"></i>smart.ticket.contacto@gmail.com</li>
+            <li><i class="bi bi-telephone me-2"></i>+52 771 131 0760</li>
+            <li><i class="bi bi-geo-alt me-2"></i>Mixquiahuala, Hidalgo</li>
+          </ul>
+
+          <div class="footer-map">
+            <div id="footerMap" class="footer-map__canvas" aria-label="Mapa con la ruta hacia SmarTickets"></div>
+            <div class="footer-map__actions">
+              <a
+                href="https://www.openstreetmap.org/?mlat=20.206147&mlon=-99.222341#map=16/20.206147/-99.222341"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="footer-map__link">
+                Ver mapa más grande <i class="bi bi-box-arrow-up-right"></i>
+              </a>
+              <a
+                href="https://www.google.com/maps/dir/?api=1&destination=20.206147,-99.222341"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="footer-map__link footer-map__link--directions">
+                <i class="bi bi-signpost-2-fill me-1"></i>Cómo llegar
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <hr class="footer-divider">
+
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+        <p class="mb-0 text-paper-muted">© 2026 SmarTickets. Todos los derechos reservados.</p>
+        <div class="d-flex gap-3">
+          <a href="#" class="text-paper-muted small">Términos y condiciones</a>
+          <a href="#" class="text-paper-muted small">Aviso de privacidad</a>
+        </div>
+      </div>
     </div>
   </footer>
+<!-- ============ MODAL: BOLETO DIGITAL ============ -->
+  <div class="modal fade" id="modalBoleto" tabindex="-1" aria-labelledby="modalBoletoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 18px; background: transparent;">
+        <div class="modal-body p-0">
+          <!-- Diseño clonado de evento.html -->
+          <div class="ev-card" style="background: #ffffff; border-radius: 16px; overflow: hidden;">
+            <div class="bg-dark p-3 d-flex justify-content-between align-items-center">
+              <h5 class="text-white mb-0 fw-bold"><i class="bi bi-ticket-perforated-fill text-danger me-2"></i>Tu Entrada Digital</h5>
+              <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            
+            <div class="p-4">
+              <h4 id="modalBoletoEvento" class="fw-bold text-dark mb-1" style="font-family: 'Righteous', cursive, sans-serif;">Nombre del Evento</h4>
+              <p id="modalBoletoFecha" class="text-muted small mb-4"><i class="bi bi-calendar-event me-1"></i>Fecha</p>
+              
+              <div class="bg-light p-3 rounded-3 d-flex justify-content-between align-items-center mb-4 border">
+                <div>
+                  <span class="text-muted d-block" style="font-size: 0.7rem;">CANTIDAD</span>
+                  <span id="modalBoletoCantidad" class="fw-bold text-primary fs-5">1</span>
+                </div>
+                <div class="text-end">
+                  <span class="text-muted d-block" style="font-size: 0.7rem;">TOTAL PAGADO</span>
+                  <span id="modalBoletoTotal" class="fw-bold text-dark fs-5">$0.00 MXN</span>
+                </div>
+              </div>
+
+              <div class="text-center">
+                <!-- Un QR por cada boleto comprado (se llena desde dashboard.js) -->
+                <div id="modalBoletoQRs" class="d-flex flex-wrap justify-content-center gap-3 mb-3"></div>
+                <div>Folio: <strong class="text-dark" id="modalBoletoFolio">#FOLIO</strong></div>
+                <div class="text-success small mt-1"><i class="bi bi-shield-check me-1"></i> Pago confirmado</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- ============ MODAL: AJUSTES DE PERFIL ============ -->
+  <div class="modal fade" id="modalPerfil" tabindex="-1" aria-labelledby="modalPerfilLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 18px;">
+        <div class="modal-header bg-light border-0">
+          <h5 class="modal-title fw-bold" id="modalPerfilLabel"><i class="bi bi-person-gear me-2"></i>Ajustes de Mi Cuenta</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body p-4">
+          
+          <!-- Cambiar Nombre -->
+          <div class="mb-4">
+            <h6 class="fw-bold text-dark mb-2">Información Personal</h6>
+            <label class="form-label small text-muted mb-1">Nombre mostrado en la plataforma</label>
+            <div class="input-group">
+              <input type="text" id="inputNuevoNombre" class="form-control" placeholder="Tu nombre">
+              <button id="btnGuardarPerfil" class="btn btn-outline-stamp">Actualizar</button>
+            </div>
+          </div>
+          
+          <hr class="text-secondary opacity-25 mb-4">
+          
+          <!-- Cambiar Contraseña -->
+          <div>
+            <h6 class="fw-bold text-dark mb-2">Seguridad y Contraseña</h6>
+            
+            <div id="pasoSolicitarCodigoDash">
+              <p class="small text-muted mb-2">Para cambiar tu contraseña, enviaremos un código de validación a tu correo.</p>
+              <button id="btnSolicitarCodigoPass" class="btn btn-outline-danger btn-sm w-100">
+                <i class="bi bi-envelope-check me-2"></i>Solicitar código de seguridad
+              </button>
+            </div>
+            
+            <div id="pasoCambiarPasswordDash" class="d-none bg-light p-3 rounded-3 border mt-2">
+              <div class="alert alert-success py-1 px-2 small mb-3 text-center">
+                <i class="bi bi-check-circle me-1"></i>Código enviado. Revisa tu correo.
+              </div>
+              <input type="text" id="inputCodigoPassDash" class="form-control form-control-sm mb-2 text-center fs-5" placeholder="000000" maxlength="6" style="letter-spacing: 0.3em;">
+              <input type="password" id="inputNuevaPassDash" class="form-control form-control-sm mb-3" placeholder="Nueva contraseña (mín. 8 caracteres)">
+              <button id="btnConfirmarPasswordDash" class="btn btn-danger btn-sm w-100 fw-bold">Guardar Nueva Contraseña</button>
+            </div>
+            
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    (() => {
+      'use strict';
+      if (typeof L === 'undefined') return;
+
+      const mapEl = document.getElementById('footerMap');
+      if (!mapEl) return;
+
+      const PIN = [20.206147, -99.222341];
+      const accentColor = getComputedStyle(document.documentElement).getPropertyValue('--stamp-red').trim() || '#00ACAC';
+
+      const map = L.map('footerMap', {
+        scrollWheelZoom: false,
+        zoomControl: true,
+      }).setView(PIN, 15);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+
+      const pinIcon = L.divIcon({
+        className: 'map-pin-icon',
+        html: '<i class="bi bi-geo-alt-fill"></i>',
+        iconSize: [30, 30],
+        iconAnchor: [15, 28],
+      });
+
+      const origenIcon = L.divIcon({
+        className: 'map-pin-icon map-pin-icon--origin',
+        html: '<i class="bi bi-record-circle-fill"></i>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 9],
+      });
+
+      L.marker(PIN, { icon: pinIcon }).addTo(map).bindPopup('Nuestras oficinas');
+
+      fetch('ruta.geojson')
+        .then((res) => res.json())
+        .then((geojson) => {
+          const rutaLayer = L.geoJSON(geojson, {
+            style: { color: accentColor, weight: 6, opacity: 0.95, lineCap: 'round', lineJoin: 'round' },
+          }).addTo(map);
+
+          const coords = geojson.geometry.coordinates; 
+          const origen = [coords[0][1], coords[0][0]];
+          L.marker(origen, { icon: origenIcon }).addTo(map).bindPopup('Inicio de la ruta');
+          map.fitBounds(rutaLayer.getBounds(), { padding: [28, 28] });
+        })
+        .catch((err) => {
+          console.error('No se pudo cargar ruta.geojson:', err);
+          map.fitBounds(L.latLngBounds([PIN]).pad(0.02));
+        });
+    })();
+  </script>
+
   <script src="dashboard.js"></script>
 </body>
 </html>
